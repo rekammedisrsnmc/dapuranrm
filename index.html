@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Rekam Medis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #1355b6; --sidebar-blue: #1e51a8; --bg-light: #f4f7fb;
+            --text-main: #333333; --text-muted: #888888; --white: #ffffff;
+            --green: #28a745; --orange: #fd7e14; --purple: #6f42c1; --red: #dc3545;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { display: flex; background-color: var(--bg-light); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: var(--sidebar-blue); color: var(--white);
+            display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto;
+            transition: all 0.3s ease; z-index: 100;
+        }
+        .sidebar.hidden { margin-left: -250px; }
+        .sidebar-logo { padding: 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-menu { list-style: none; padding: 20px 0; }
+        .sidebar-menu li { padding: 12px 20px; display: flex; align-items: center; gap: 15px; color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px; position: relative; }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background-color: rgba(255,255,255,0.1); color: var(--white); border-left: 4px solid var(--white); }
+
+        /* --- SIDEBAR DROPDOWN HOVER --- */
+        .menu-wrapper { list-style: none; position: relative; display: block; }
+        .menu-wrapper .menu-title {
+            padding: 12px 20px; display: flex; align-items: center; gap: 15px;
+            color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px;
+            border-left: 4px solid transparent;
+        }
+        .menu-wrapper:hover .menu-title, 
+        .menu-wrapper.open .menu-title,
+        .menu-wrapper .menu-title.active-parent {
+            background-color: rgba(255,255,255,0.1); color: var(--white);
+            border-left: 4px solid var(--white);
+        }
+        .submenu-arrow { margin-left: auto; font-size: 11px; transition: transform 0.3s; }
+        .menu-wrapper:hover .submenu-arrow,
+        .menu-wrapper.open .submenu-arrow { transform: rotate(180deg); }
+        .sidebar-submenu {
+            list-style: none; max-height: 0; overflow: hidden;
+            transition: max-height 0.35s ease; background: rgba(0,0,0,0.15);
+            padding: 0; margin: 0;
+        }
+        .menu-wrapper:hover .sidebar-submenu,
+        .menu-wrapper.open .sidebar-submenu { max-height: 400px; }
+        .sidebar-submenu li { padding: 10px 20px 10px 50px; font-size: 13px; color: #b8c8e0; cursor: pointer; transition: 0.2s; }
+        .sidebar-submenu li:hover { background-color: rgba(255,255,255,0.08); color: var(--white); }
+        .sidebar-submenu li i { font-size: 12px; }
+        .sidebar-submenu li.active { border-left: none; background-color: rgba(255,255,255,0.15); font-weight: 600; color: var(--white); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: 250px; flex: 1; padding: 20px 30px;
+            display: flex; flex-direction: column; gap: 20px;
+            transition: all 0.3s ease; width: calc(100% - 250px);
+        }
+        .main-content.expanded { margin-left: 0; width: 100%; }
+
+        /* Header */
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 15px; }
+        .header-title-container { display: flex; align-items: center; gap: 15px; }
+        .btn-toggle {
+            background: var(--white); border: 1px solid #e0e0e0;
+            width: 40px; height: 40px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            transition: 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .btn-toggle:hover { background: #eef0f4; }
+        
+        .header-title h1 { font-size: 24px; color: #222; }
+        .header-title p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+        .search-bar { background: var(--white); padding: 8px 15px; border-radius: 8px; display: flex; align-items: center; gap: 10px; border: 1px solid #e0e0e0; }
+        .search-bar input { border: none; outline: none; font-size: 14px; }
+
+        /* Welcome Banner */
+        .welcome-banner { background: linear-gradient(135deg, #1355b6, #2b7cd3); border-radius: 15px; padding: 25px; color: var(--white); position: relative; }
+        .welcome-text h2 { font-size: 22px; margin-bottom: 5px; }
+        .welcome-text p { font-size: 13px; opacity: 0.8; }
+        .welcome-stats { display: flex; gap: 15px; margin-top: 20px; }
+        .w-stat-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); padding: 15px; border-radius: 12px; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .w-stat-card i { font-size: 18px; margin-bottom: 5px; opacity: 0.9; }
+        .w-stat-card .value { font-size: 24px; font-weight: 700; }
+        .w-stat-card .label { font-size: 12px; opacity: 0.8; }
+
+        /* Grid System */
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-2-left { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
+
+        /* Cards */
+        .card { background: var(--white); border-radius: 15px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid #eef0f4; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-title { font-size: 15px; font-weight: 600; color: #333; }
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-green { background: #e6f8ec; color: var(--green); }
+        .badge-red { background: #fce8e8; color: var(--red); }
+
+        /* Metric Cards */
+        .metric-card { display: flex; flex-direction: column; }
+        .metric-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 15px; }
+        .metric-value { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .metric-label { font-size: 13px; color: var(--text-muted); margin-bottom: 15px; }
+
+        /* Analytics Row */
+        .analytics-row { display: flex; align-items: center; gap: 15px; margin-bottom: 12px; }
+        .analytics-label { width: 130px; font-size: 12px; font-weight: 500; }
+        .analytics-bar-bg { flex: 1; height: 20px; background: #f0f4f8; border-radius: 5px; position: relative; }
+        .analytics-bar-fill { height: 100%; border-radius: 5px; display: flex; align-items: center; padding-left: 10px; color: white; font-size: 10px; font-weight: 600; transition: width 1s ease-in-out; }
+        
+        /* Activity List */
+        .activity-list { display: flex; flex-direction: column; gap: 15px; }
+        .activity-item { display: flex; gap: 12px; align-items: flex-start; }
+        .activity-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; flex-shrink: 0; }
+        .activity-text h4 { font-size: 13px; font-weight: 600; }
+        .activity-text p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+        .activity-time { font-size: 11px; color: #aaa; margin-left: auto; white-space: nowrap; }
+
+        /* Ranking Ruangan List */
+        .rank-item { display: flex; align-items: flex-start; gap: 15px; padding: 12px 0; border-bottom: 1px dashed #eee; }
+        .rank-item:last-child { border-bottom: none; }
+        .rank-number { width: 28px; height: 28px; border-radius: 8px; background: #fce8e8; color: var(--red); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+        .rank-info h4 { font-size: 14px; font-weight: 600; color: #333; }
+        .rank-detail { font-size: 11px; color: #666; margin-top: 4px; line-height: 1.5; }
+        .rank-detail span { font-weight: 600; color: var(--red); }
+
+        /* Utilities */
+        .text-green { color: var(--green); } .text-orange { color: var(--orange); } .text-purple { color: var(--purple); }
+        .text-blue { color: var(--primary-blue); } .text-red { color: var(--red); }
+        .bg-green-light { background: #e6f8ec; color: var(--green); } .bg-orange-light { background: #fff3e0; color: var(--orange); }
+        .bg-purple-light { background: #f3e8ff; color: var(--purple); } .bg-blue-light { background: #e6f0fa; color: var(--primary-blue); }
+        .bg-red-light { background: #fce8e8; color: var(--red); }
+        .skeleton { background: #e0e0e0; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out; color: transparent !important; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* ========== NOTIFIKASI POJOK KANAN ========== */
+        .notif-wrapper {
+            position: fixed; top: 20px; right: 20px; z-index: 2000;
+        }
+        .notif-toggle {
+            background: var(--white); border: 1px solid var(--border-color, #e0e0e0);
+            width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative;
+            transition: all 0.3s ease;
+        }
+        .notif-toggle:hover { background: #eef0f4; transform: scale(1.05); }
+        .notif-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: var(--red); color: white;
+            font-size: 11px; font-weight: 700;
+            min-width: 20px; height: 20px; border-radius: 10px;
+            display: none; align-items: center; justify-content: center;
+            padding: 0 6px; border: 2px solid var(--white);
+            animation: pulseNotif 2s infinite;
+        }
+        .notif-badge.show { display: flex; }
+        @keyframes pulseNotif {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .notif-dropdown {
+            position: absolute; top: 55px; right: 0;
+            width: 360px; max-height: 450px;
+            background: var(--white); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            border: 1px solid #eef0f4; overflow: hidden;
+            display: none;
+            animation: slideDownNotif 0.3s ease;
+        }
+        .notif-dropdown.show { display: block; }
+        @keyframes slideDownNotif {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notif-header {
+            padding: 15px 18px; border-bottom: 1px solid #eef0f4;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8fafc;
+        }
+        .notif-header h4 { font-size: 14px; color: var(--primary-blue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .notif-header .notif-live {
+            font-size: 10px; background: #e6f8ec; color: var(--green);
+            padding: 3px 8px; border-radius: 10px; font-weight: 600;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .notif-header .notif-live i { font-size: 6px; animation: pulseLive 1.5s infinite; }
+        @keyframes pulseLive {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .notif-list {
+            max-height: 380px; overflow-y: auto;
+            padding: 8px;
+        }
+        .notif-item {
+            padding: 12px 14px; border-radius: 8px;
+            background: var(--white); margin-bottom: 6px;
+            border: 1px solid #eef0f4; transition: all 0.2s;
+            cursor: pointer;
+        }
+        .notif-item:hover { background: #f8fafc; border-color: var(--primary-blue); }
+        .notif-item .notif-title {
+            font-size: 13px; font-weight: 600; color: #222;
+            margin-bottom: 4px; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px;
+        }
+        .notif-item .notif-title span {
+            font-size: 10px; font-weight: 500; color: var(--gray-400, #94a3b8);
+            white-space: nowrap;
+        }
+        .notif-item .notif-desc {
+            font-size: 12px; color: #666; line-height: 1.4;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .notif-item .notif-meta {
+            font-size: 11px; color: var(--gray-400, #94a3b8);
+            margin-top: 5px; display: flex; align-items: center; gap: 6px;
+        }
+        .notif-item .notif-meta .badge-notif {
+            background: #fff3e0; color: var(--orange);
+            padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 600;
+        }
+        .notif-empty {
+            padding: 30px 20px; text-align: center; color: #888; font-size: 13px;
+        }
+        .notif-empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
+        .notif-footer {
+            padding: 12px 18px; border-top: 1px solid #eef0f4;
+            text-align: center; background: #f8fafc;
+        }
+        .notif-footer a {
+            color: var(--primary-blue); font-size: 13px; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .notif-footer a:hover { text-decoration: underline; }
+
+        /* Toast notif pojok kanan bawah saat ada permintaan baru */
+        .toast-notif {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--primary-blue); color: white;
+            padding: 15px 20px; border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(19,85,182,0.3);
+            display: none; z-index: 9999;
+            max-width: 320px;
+            animation: slideInRight 0.4s ease;
+        }
+        .toast-notif.show { display: block; }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-notif .toast-title {
+            font-size: 14px; font-weight: 600; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .toast-notif .toast-desc { font-size: 12px; opacity: 0.9; }
+
+        @media (max-width: 900px) {
+            .notif-dropdown { width: 90vw; right: -10px; }
+            .notif-wrapper { top: 10px; right: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NOTIFIKASI POJOK KANAN -->
+    <div class="notif-wrapper">
+        <div class="notif-toggle" onclick="toggleNotif()" title="Notifikasi Permintaan Laporan">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge" id="notifBadge">0</span>
+        </div>
+        <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header">
+                <h4><i class="fa-solid fa-bell"></i> Notifikasi</h4>
+                <span class="notif-live"><i class="fa-solid fa-circle"></i> Live</span>
+            </div>
+            <div class="notif-list" id="notifList">
+                <div class="notif-empty">
+                    <i class="fa-solid fa-inbox"></i>
+                    Belum ada permintaan baru
+                </div>
+            </div>
+            <div class="notif-footer">
+                <a href="permintaan-laporan.html">Lihat Semua Permintaan <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notif (pojok kanan bawah) -->
+    <div class="toast-notif" id="toastNotif">
+        <div class="toast-title"><i class="fa-solid fa-bell"></i> Permintaan Baru!</div>
+        <div class="toast-desc" id="toastDesc">Ada permintaan laporan baru masuk</div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><i class="fa-solid fa-hospital-user"></i> Rekam Medis</div>
+        <ul class="sidebar-menu">
+            <li class="active"><i class="fa-solid fa-border-all"></i> Dashboard</li>
+            <li onclick="window.location.href='ekspedisi.html'"><i class="fa-solid fa-file-medical"></i> Ekspedisi Ranap</li>
+            <li onclick="window.location.href='ekspedisi-rajal.html'"><i class="fa-solid fa-stethoscope"></i> Ekspedisi Rajal</li>
+            <li onclick="window.location.href='retensi.html'"><i class="fa-solid fa-box-archive"></i> Arsip Pasien</li>
+            <li onclick="window.location.href='monitoring-dobel.html'"><i class="fa-solid fa-copy"></i> Monitoring Dobel RM</li>
+            
+            <!-- MENU LAPORAN DENGAN DROPDOWN HOVER -->
+            <div class="menu-wrapper" id="wrapperLaporan">
+                <div class="menu-title" id="menuLaporan" onclick="toggleSubmenu(event, 'wrapperLaporan')">
+                    <i class="fa-solid fa-folder-open"></i> Laporan
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuLaporan">
+                    <li onclick="window.location.href='laporan-wajib.html'"><i class="fa-solid fa-clipboard-list"></i> Laporan Wajib</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1lYGg3077i7PTouMVn7Ks3nXyOFZPfh7C','_blank')"><i class="fa-solid fa-sign-in-alt"></i> Laporan Internal</li>
+                    <li onclick="window.open('dashboardekspedisi.html','_blank')"><i class="fa-solid fa-sign-out-alt"></i> Laporan Eksternal</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fa-solid fa-chart-column"></i> Statistik</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/19dS4uTYxv-ok3uz5am2kQBceAh5aCzbHnimlX2dqkRA','_blank')"><i class="fa-solid fa-file-invoice"></i> Rekapitulasi SEP</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/1JUCFc1wupNa3qsltPKn86TKUzO40si0N60qW0EP-ivg','_blank')"><i class="fa-solid fa-database"></i> Rawat Jalan</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-bed"></i> Sensus Rawat Inap</li>
+            
+            <!-- MENU INDIKATOR -->
+            <div class="menu-wrapper" id="wrapperIndikator">
+                <div class="menu-title" id="menuIndikator" onclick="toggleSubmenu(event, 'wrapperIndikator')">
+                    <i class="fa-solid fa-chart-line"></i> Indikator
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuIndikator">
+                    <li onclick="window.location.href='imut.html'"><i class="fas fa-arrow-trend-up"></i> IMUT</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1TMZtQTKVhe2Nf3ASA7cQpR_S8nyybDZq','_blank')"><i class="fas fa-procedures"></i> Sensus Harian</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fas fa-chart-area"></i> KPI</li>
+                    <li onclick="window.location.href='indikator_bor.html'"><i class="fas fa-clipboard-check"></i> Indikator Internal</li>
+                    <li onclick="window.location.href='kunjungan_pasien.html'"><i class="fas fa-chart-area"></i> Kunjungan Pasien</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-calculator"></i> BOR, LOS, TOI, BTO</li>
+
+            <li onclick="window.location.href='permintaan-laporan.html'"><i class="fa-solid fa-envelope-open-text"></i> Permintaan Laporan</li>
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent">
+        
+        <!-- HEADER -->
+        <div class="top-header">
+            <div class="header-title-container">
+                <button class="btn-toggle" onclick="toggleSidebar()" title="Tampilkan/Sembunyikan Menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="header-title">
+                    <h1>Dashboard</h1>
+                    <p>Ringkasan performa unit kerja Rekam Medis</p>
+                </div>
+            </div>
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass" style="color: #aaa;"></i>
+                <input type="text" placeholder="Search...">
+            </div>
+        </div>
+
+        <!-- WELCOME BANNER -->
+        <div class="welcome-banner">
+            <div class="welcome-text">
+                <h2>Selamat Datang, Petugas RM!</h2>
+                <p>Berikut adalah ringkasan performa unit kerja Anda untuk bulan ini.</p>
+            </div>
+            
+            <div class="welcome-stats">
+                <div class="w-stat-card">
+                    <i class="fa-solid fa-file-prescription"></i>
+                    <span class="value skeleton" id="dashTotalPasien">0</span>
+                    <span class="label">Total Ekspedisi</span>
+                </div>
+                <div class="w-stat-card">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span class="value skeleton" id="dashBerkasLengkap">0</span>
+                    <span class="label">Berkas Lengkap</span>
+                </div>
+                <div class="w-stat-card">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="value skeleton" id="dashBerkasPR">0</span>
+                    <span class="label">Berkas PR</span>
+                </div>
+                <div class="w-stat-card">
+                    <i class="fa-solid fa-file-signature"></i>
+                    <span class="value skeleton" id="dashIcTL">0</span>
+                    <span class="label">IC Tidak Lengkap</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- METRIC CARDS ROW -->
+        <div class="grid-4">
+            <div class="card metric-card">
+                <div class="card-header">
+                    <div class="metric-icon bg-green-light"><i class="fa-solid fa-folder-check"></i></div>
+                    <span class="badge badge-green">Aman</span>
+                </div>
+                <div class="metric-value skeleton" id="cardLengkap">0</div>
+                <div class="metric-label">Berkas Lengkap</div>
+            </div>
+            <div class="card metric-card">
+                <div class="card-header">
+                    <div class="metric-icon bg-red-light"><i class="fa-solid fa-folder-minus"></i></div>
+                    <span class="badge badge-red">Perhatian</span>
+                </div>
+                <div class="metric-value skeleton" id="cardBelumLengkap">0</div>
+                <div class="metric-label">Berkas Belum Lengkap</div>
+            </div>
+            <div class="card metric-card">
+                <div class="card-header">
+                    <div class="metric-icon bg-blue-light"><i class="fa-solid fa-file-signature"></i></div>
+                    <span class="badge badge-green">L</span>
+                </div>
+                <div class="metric-value skeleton" id="cardIcL">0</div>
+                <div class="metric-label">Informed Consent (L)</div>
+            </div>
+            <div class="card metric-card">
+                <div class="card-header">
+                    <div class="metric-icon bg-orange-light"><i class="fa-solid fa-file-excel"></i></div>
+                    <span class="badge badge-red">TL</span>
+                </div>
+                <div class="metric-value skeleton" id="cardIcTL">0</div>
+                <div class="metric-label">Informed Consent (TL)</div>
+            </div>
+        </div>
+
+        <!-- ANALYTICS & ACTIVITY ROW -->
+        <div class="grid-2-left">
+            <!-- Left: Analisis Indikator (LENGKAP SEMUA) -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Persentase Kelengkapan (L)</div>
+                    <span class="badge bg-blue-light" style="background: #e6f0fa; color: #1355b6;">Bulan Ini</span>
+                </div>
+                
+                <div class="analytics-row">
+                    <div class="analytics-label">Penulisan Identitas</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barIdentitas" style="width: 0%; background: #1355b6;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">Tgl & Waktu RM</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barTglWaktu" style="width: 0%; background: #3b82f6;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">CPPT</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barCppt" style="width: 0%; background: #60a5fa;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">Informed Consent</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barIc" style="width: 0%; background: #0ea5e9;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">EKG</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barEkg" style="width: 0%; background: #38bdf8;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">Kronologi</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barKronologi" style="width: 0%; background: #7dd3fc;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">TIH OP</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barTihOp" style="width: 0%; background: #bae6fd;">0%</div></div>
+                </div>
+                <div class="analytics-row">
+                    <div class="analytics-label">APS</div>
+                    <div class="analytics-bar-bg"><div class="analytics-bar-fill skeleton" id="barAps" style="width: 0%; background: #e0f2fe;">0%</div></div>
+                </div>
+            </div>
+
+            <!-- Right: Live Activity -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Ekspedisi Terbaru</div>
+                    <span class="badge badge-green" style="font-size: 10px;"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Live</span>
+                </div>
+                <div class="activity-list" id="activityList">
+                    <div class="activity-item">
+                        <div class="activity-icon skeleton" style="border-radius: 50%;"></div>
+                        <div class="activity-text" style="width: 100%;">
+                            <h4 class="skeleton" style="width: 50%;">Memuat...</h4>
+                            <p class="skeleton" style="width: 80%;">Memuat...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW ROW: TOP RUANGAN TIDAK LENGKAP -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fa-solid fa-triangle-exclamation text-red"></i> Top Ruangan dengan Berkas Tidak Lengkap</div>
+            </div>
+            <div id="rankingRuangan" style="display: flex; flex-direction: column;">
+                <!-- Diisi oleh JS -->
+                <p class="skeleton" style="text-align: center; padding: 20px;">Memuat data peringkat...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== KONFIGURASI ====================
+        const API_URL = "https://script.google.com/macros/s/AKfycbwvCbPZWtdEaOdOfs84d3LMJiC3kCGgmbH0Ld-SCQeni1Djv2zXUsoKvDlHdiHuFgVtlA/exec";
+        // URL GAS khusus Permintaan Laporan (samakan dengan yang di permintaan-laporan.html)
+        const API_URL_PERMINTAAN = "https://script.google.com/macros/s/AKfycbzcoI2x-rud6RlTLhphd0V9wt7MQjAz9ocibsCn59Q8-mp0bmiIllQRwouUlzW_c-x8/exec";
+        
+        let notifData = [];
+        let lastNotifIds = new Set();
+        let isFirstNotifLoad = true;
+        let notifPollTimer = null;
+
+        document.addEventListener("DOMContentLoaded", function() {
+            loadDashboardData();
+            loadAnalisisRuangan();
+            
+            // Mulai polling notifikasi
+            loadNotifikasi();
+            notifPollTimer = setInterval(loadNotifikasi, 10000); // setiap 10 detik
+            
+            // Tutup notif dropdown kalau klik di luar
+            document.addEventListener('click', function(e) {
+                const wrapper = document.querySelector('.notif-wrapper');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    document.getElementById('notifDropdown').classList.remove('show');
+                }
+            });
+        });
+
+        // ==================== SIDEBAR ====================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('hidden');
+            document.getElementById('mainContent').classList.toggle('expanded');
+        }
+        function toggleSubmenu(event, wrapperId) {
+            if(event) event.stopPropagation(); 
+            document.getElementById(wrapperId).classList.toggle('open');
+        }
+
+        // ==================== NOTIFIKASI ====================
+        function toggleNotif() {
+            document.getElementById('notifDropdown').classList.toggle('show');
+        }
+
+        async function loadNotifikasi() {
+            try {
+                const res = await fetch(`${API_URL_PERMINTAAN}?action=getPermintaan`);
+                const json = await res.json();
+                
+                if (json.success) {
+                    const data = json.data || [];
+                    // Filter yang statusnya Belum Diproses
+                    const belumDiproses = data.filter(d => d.status === 'Belum Diproses');
+                    
+                    // Cek apakah ada ID baru yang masuk (bukan dari first load)
+                    const currentIds = new Set(belumDiproses.map(d => d.id));
+                    if (!isFirstNotifLoad) {
+                        const newOnes = belumDiproses.filter(d => !lastNotifIds.has(d.id));
+                        if (newOnes.length > 0) {
+                            showToastNotif(newOnes.length);
+                        }
+                    }
+                    
+                    lastNotifIds = currentIds;
+                    isFirstNotifLoad = false;
+                    notifData = belumDiproses;
+                    renderNotifList();
+                }
+            } catch (err) {
+                console.error("Notif error:", err);
+            }
+        }
+
+        function renderNotifList() {
+            const list = document.getElementById('notifList');
+            const badge = document.getElementById('notifBadge');
+            
+            // Update badge
+            if (notifData.length > 0) {
+                badge.textContent = notifData.length;
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+            
+            // Render list
+            if (notifData.length === 0) {
+                list.innerHTML = `
+                    <div class="notif-empty">
+                        <i class="fa-solid fa-inbox"></i>
+                        Belum ada permintaan baru
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = notifData.map(item => {
+                const tgl = formatDateTimeShort(item.tglPermintaan);
+                return `
+                    <div class="notif-item" onclick="window.location.href='permintaan-laporan.html'">
+                        <div class="notif-title">
+                            ${escapeHtml(item.nama || '-')}
+                            <span>${tgl}</span>
+                        </div>
+                        <div class="notif-desc">
+                            <strong>${escapeHtml(item.unit || '-')}</strong> — ${escapeHtml(item.dataDiminta || item.keperluan || '-')}
+                        </div>
+                        <div class="notif-meta">
+                            <span class="badge-notif">${escapeHtml(item.keperluan || '-')}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatDateTimeShort(dateVal) {
+            if (!dateVal || dateVal === '-') return '-';
+            try {
+                const date = new Date(dateVal);
+                if (isNaN(date.getTime())) return dateVal;
+                return date.toLocaleDateString('id-ID', { 
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false 
+                });
+            } catch { return dateVal; }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToastNotif(count) {
+            const toast = document.getElementById('toastNotif');
+            const desc = document.getElementById('toastDesc');
+            desc.textContent = `Ada ${count} permintaan laporan baru masuk`;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 5000);
+        }
+
+        // ==================== DASHBOARD DATA ====================
+        function loadDashboardData() {
+            fetch(`${API_URL}?action=getDashboardData`)
+                .then(response => response.json())
+                .then(data => {
+                    if(data && data.error) { alert("Error: " + data.error); return; }
+                    updateDashboardUI(data);
+                })
+                .catch(error => console.error("Gagal koneksi ke server:", error));
+        }
+
+        function updateDashboardUI(data) {
+            // 1. Banner Stats
+            document.getElementById('dashTotalPasien').innerText = data.totalPasien;
+            document.getElementById('dashTotalPasien').classList.remove('skeleton');
+            document.getElementById('dashBerkasLengkap').innerText = data.berkasLengkap;
+            document.getElementById('dashBerkasLengkap').classList.remove('skeleton');
+            document.getElementById('dashBerkasPR').innerText = data.berkasPR;
+            document.getElementById('dashBerkasPR').classList.remove('skeleton');
+            document.getElementById('dashIcTL').innerText = data.totalIC_TL;
+            document.getElementById('dashIcTL').classList.remove('skeleton');
+
+            // 2. Metric Cards
+            document.getElementById('cardLengkap').innerText = data.berkasLengkap;
+            document.getElementById('cardLengkap').classList.remove('skeleton');
+            document.getElementById('cardBelumLengkap').innerText = data.berkasBelum;
+            document.getElementById('cardBelumLengkap').classList.remove('skeleton');
+            document.getElementById('cardIcL').innerText = data.totalIC_L;
+            document.getElementById('cardIcL').classList.remove('skeleton');
+            document.getElementById('cardIcTL').innerText = data.totalIC_TL;
+            document.getElementById('cardIcTL').classList.remove('skeleton');
+
+            // 3. Analytics Bars (LENGKAP SEMUA)
+            let total = data.totalPasien;
+            if (total > 0) {
+                const setBar = (id, valL) => {
+                    let p = Math.round((valL / total) * 100);
+                    let el = document.getElementById(id);
+                    el.style.width = p + '%';
+                    el.innerText = p + '%';
+                    el.classList.remove('skeleton');
+                };
+                
+                setBar('barIdentitas', data.totalPasien); 
+                setBar('barTglWaktu', data.totalPasien); 
+                setBar('barCppt', data.totalPasien);
+                setBar('barIc', data.totalIC_L);
+                setBar('barEkg', data.totalEKG_L);
+                setBar('barKronologi', data.totalPasien);
+                setBar('barTihOp', data.totalTihOp_L);
+                setBar('barAps', data.totalPasien);
+            } else {
+                ['barIdentitas', 'barTglWaktu', 'barCppt', 'barIc', 'barEkg', 'barKronologi', 'barTihOp', 'barAps'].forEach(id => {
+                    let el = document.getElementById(id); el.style.width = '0%'; el.innerText = '0%'; el.classList.remove('skeleton');
+                });
+            }
+
+            // 4. Activity List
+            const activityList = document.getElementById('activityList');
+            activityList.innerHTML = ''; 
+            if (data.recentData && data.recentData.length > 0) {
+                data.recentData.forEach(item => {
+                    let iconClass = 'bg-blue-light'; let iconFa = 'fa-file-import';
+                    if(item.status === 'LENGKAP') { iconClass = 'bg-green-light'; iconFa = 'fa-check'; }
+                    else if(item.status === 'Belum Lengkap') { iconClass = 'bg-red-light'; iconFa = 'fa-times'; }
+                    else if(item.status.startsWith('PR')) { iconClass = 'bg-orange-light'; iconFa = 'fa-clock'; }
+
+                    activityList.innerHTML += `
+                        <div class="activity-item">
+                            <div class="activity-icon ${iconClass}"><i class="fa-solid ${iconFa}"></i></div>
+                            <div class="activity-text">
+                                <h4>${item.nama} (${item.noRm})</h4>
+                                <p>Ruang: ${item.ruangan} | Status: ${item.status}</p>
+                            </div>
+                            <div class="activity-time">${item.tglSetor}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                activityList.innerHTML = '<p style="font-size: 12px; color: #888; text-align: center;">Belum ada aktivitas.</p>';
+            }
+        }
+
+        // FUNGSI BARU UNTUK MEMUAT RANKING RUANGAN
+        function loadAnalisisRuangan() {
+            fetch(`${API_URL}?action=getAnalisisRuangan`)
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('rankingRuangan');
+                    container.innerHTML = '';
+
+                    if (data.error) {
+                        container.innerHTML = `<p style="color:red;">Error: ${data.error}</p>`;
+                        return;
+                    }
+
+                    if (!data || data.length === 0) {
+                        container.innerHTML = '<p style="font-size: 13px; color: #888; text-align: center;">Semua berkas lengkap! Tidak ada data tidak lengkap.</p>';
+                        return;
+                    }
+
+                    data.forEach((ruang, index) => {
+                        let topIC = "-";
+                        let maxIC = 0;
+                        for (const [key, val] of Object.entries(ruang.ketICCounts)) {
+                            if (val > maxIC) { maxIC = val; topIC = `${key} (${val})`; }
+                        }
+
+                        let topEKG = "-";
+                        let maxEKG = 0;
+                        for (const [key, val] of Object.entries(ruang.ketEKGCounts)) {
+                            if (val > maxEKG) { maxEKG = val; topEKG = `${key} (${val})`; }
+                        }
+
+                        let html = `
+                            <div class="rank-item">
+                                <div class="rank-number">${index + 1}</div>
+                                <div class="rank-info">
+                                    <h4>${ruang.namaRuangan} <span style="font-size:12px; font-weight:normal; color:#888;">(${ruang.totalTidakLengkap} Berkas)</span></h4>
+                                    <div class="rank-detail">
+                                        ${ruang.icTL > 0 ? `• IC TL: <span>${ruang.icTL}</span> ${topIC !== '-' ? `(Utama: ${topIC})` : ''}<br>` : ''}
+                                        ${ruang.ekgTL > 0 ? `• EKG TL: <span>${ruang.ekgTL}</span> ${topEKG !== '-' ? `(Utama: ${topEKG})` : ''}<br>` : ''}
+                                        ${ruang.cpptTL > 0 ? `• CPPT TL: <span>${ruang.cpptTL}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML += html;
+                    });
+                })
+                .catch(error => {
+                    document.getElementById('rankingRuangan').innerHTML = `<p style="color:red;">Gagal koneksi: ${error.message}</p>`;
+                });
+        }
+    </script>
+</body>
+</html>
