@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ekspedisi Rawat Inap (Ranap) - Rekam Medis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #1355b6; --sidebar-blue: #1e51a8; --bg-light: #f4f7fb;
+            --text-main: #333333; --text-muted: #888888; --white: #ffffff; 
+            --border-color: #e0e0e0; --green: #28a745; --red: #dc3545; --orange: #fd7e14;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { display: flex; background-color: var(--bg-light); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: var(--sidebar-blue); color: var(--white);
+            display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto;
+            transition: all 0.3s ease; z-index: 100;
+        }
+        .sidebar.hidden { margin-left: -250px; }
+        
+        .sidebar-logo {
+            padding: 20px; display: flex; align-items: center; gap: 10px;
+            font-size: 20px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-menu { list-style: none; padding: 20px 0; }
+        .sidebar-menu li {
+            padding: 12px 20px; display: flex; align-items: center; gap: 15px;
+            color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px;
+            position: relative;
+        }
+        .sidebar-menu li:hover, .sidebar-menu li.active {
+            background-color: rgba(255,255,255,0.1); color: var(--white);
+            border-left: 4px solid var(--white);
+        }
+
+        /* --- SIDEBAR DROPDOWN HOVER --- */
+        .menu-wrapper {
+            list-style: none;
+            position: relative;
+            display: block;
+        }
+        
+        .menu-wrapper .menu-title {
+            padding: 12px 20px; display: flex; align-items: center; gap: 15px;
+            color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px;
+            border-left: 4px solid transparent;
+        }
+        
+        .menu-wrapper:hover .menu-title, 
+        .menu-wrapper.open .menu-title,
+        .menu-wrapper .menu-title.active-parent {
+            background-color: rgba(255,255,255,0.1); color: var(--white);
+            border-left: 4px solid var(--white);
+        }
+
+        .submenu-arrow { margin-left: auto; font-size: 11px; transition: transform 0.3s; }
+        .menu-wrapper:hover .submenu-arrow,
+        .menu-wrapper.open .submenu-arrow { transform: rotate(180deg); }
+
+        .sidebar-submenu {
+            list-style: none; max-height: 0; overflow: hidden;
+            transition: max-height 0.35s ease; background: rgba(0,0,0,0.15);
+            padding: 0; margin: 0;
+        }
+
+        .menu-wrapper:hover .sidebar-submenu,
+        .menu-wrapper.open .sidebar-submenu {
+            max-height: 400px;
+        }
+
+        .sidebar-submenu li {
+            padding: 10px 20px 10px 50px; font-size: 13px; color: #b8c8e0;
+            cursor: pointer; transition: 0.2s;
+        }
+        .sidebar-submenu li:hover { background-color: rgba(255,255,255,0.08); color: var(--white); }
+        .sidebar-submenu li i { font-size: 12px; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: 250px; flex: 1; padding: 20px 30px;
+            display: flex; flex-direction: column; gap: 20px;
+            transition: all 0.3s ease; width: calc(100% - 250px);
+        }
+        .main-content.expanded { margin-left: 0; width: 100%; }
+
+        /* Header */
+        .top-header { display: flex; align-items: center; margin-bottom: 10px; gap: 15px; }
+        
+        .btn-toggle {
+            background: var(--white); border: 1px solid var(--border-color);
+            width: 40px; height: 40px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            transition: 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .btn-toggle:hover { background: #eef0f4; }
+
+        .header-title h1 { font-size: 22px; color: #222; }
+        .header-title p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        /* Cards & Forms */
+        .card { background: var(--white); border-radius: 12px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #eef0f4; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eef0f4; color: var(--primary-blue); display: flex; align-items: center; gap: 10px; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group.full-width { grid-column: span 2; }
+        .form-group label { font-size: 13px; font-weight: 500; color: #555; }
+        .form-group input, .form-group select, .form-group textarea { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; background-color: #fafbfc; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary-blue); background-color: var(--white); box-shadow: 0 0 0 3px rgba(19, 85, 182, 0.1); }
+        
+        .review-section { margin-top: 20px; background: #f8fafc; padding: 20px; border-radius: 10px; border: 1px dashed #cbd5e1; }
+        .review-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .review-item { background: var(--white); padding: 15px; border-radius: 8px; border: 1px solid #eef0f4; display: flex; flex-direction: column; gap: 10px; }
+        .review-label { font-size: 13px; font-weight: 600; color: #444; }
+        
+        .radio-group { display: flex; gap: 20px; }
+        .radio-group label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; font-weight: 500; }
+        .radio-group input[type="radio"] { appearance: none; width: 16px; height: 16px; border: 2px solid #ccc; border-radius: 50%; outline: none; cursor: pointer; position: relative; transition: 0.2s; }
+        .radio-group input[type="radio"]:checked { border-color: var(--primary-blue); }
+        .radio-group input[type="radio"]:checked::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 8px; height: 8px; background: var(--primary-blue); border-radius: 50%; }
+        
+        .keterangan-khusus { margin-top: 5px; } 
+        .keterangan-khusus select { width: 100%; padding: 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+        
+        .btn-submit { background: var(--primary-blue); color: var(--white); border: none; padding: 12px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.3s; width: 100%; }
+        .btn-submit:hover { background: #0e4394; }
+        .btn-submit:disabled { background: #a0bce6; cursor: not-allowed; }
+        
+        /* PANEL STATISTIK KANAN */
+        .stat-panel-title { font-size: 14px; font-weight: 600; color: #555; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .sum-item { background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 5px; }
+        .sum-label { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; }
+        .sum-values { display: flex; justify-content: space-between; font-size: 12px; margin-top: 5px; border-top: 1px dashed #ddd; padding-top: 5px; }
+        .badge-mini { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+        .bg-green-light { background: #e6f8ec; color: var(--green); }
+        .bg-red-light { background: #fce8e8; color: var(--red); }
+        
+        .detail-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; margin-top: 5px; }
+        .detail-row { display: flex; justify-content: space-between; }
+        .detail-row span:first-child { color: #666; }
+        .detail-row span:last-child { font-weight: 700; color: #333; }
+
+        /* Grid Layout (Form Kiri, Statistik Kanan) */
+        .main-layout { display: grid; grid-template-columns: 2.2fr 1fr; gap: 20px; align-items: start; }
+
+        /* TABLE SECTION */
+        .table-header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .filter-group { display: flex; align-items: center; gap: 15px; background: #f8fafc; padding: 10px 15px; border-radius: 8px; border: 1px solid #eef0f4; }
+        .filter-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+        .filter-item input[type="date"], .filter-item select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; }
+        
+        .table-responsive { overflow-x: auto; border: 1px solid #eef0f4; border-radius: 8px; padding-bottom: 5px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; min-width: 100%; }
+        th { background-color: #f8fafc; color: #555; font-weight: 600; text-align: center; padding: 10px; border-bottom: 1px solid var(--border-color); border-right: 1px solid #eef0f4; }
+        td { padding: 10px; border-bottom: 1px solid #eef0f4; border-right: 1px solid #eef0f4; color: #444; vertical-align: middle; text-align: center; }
+        td.text-left { text-align: left; }
+        tbody tr:hover { background-color: #fafbfc; }
+        
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; display: inline-block; }
+        .badge-lengkap { background: #e6f8ec; color: var(--green); }
+        .badge-belum { background: #fce8e8; color: var(--red); }
+        .badge-pr { background: #fff3e0; color: var(--orange); }
+        .text-l { color: var(--green); font-weight: 700; }
+        .text-tl { color: var(--red); font-weight: 700; }
+        .ket-kecil { display: block; font-size: 9px; color: #888; margin-top: 3px; white-space: normal; }
+        
+        .alert { padding: 15px; border-radius: 8px; font-size: 14px; margin-bottom: 20px; display: none; }
+        .alert-success { background: #e6f8ec; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #fce8e8; color: #721c24; border: 1px solid #f5c6cb; }
+        .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .pagination-info { text-align: right; font-size: 12px; color: #666; margin-top: 15px; }
+        
+        @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } .table-header-actions { flex-direction: column; align-items: flex-start; } }
+
+        /* ========== NOTIFIKASI POJOK KANAN ========== */
+        .notif-wrapper {
+            position: fixed; top: 20px; right: 20px; z-index: 2000;
+        }
+        .notif-toggle {
+            background: var(--white); border: 1px solid var(--border-color);
+            width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative;
+            transition: all 0.3s ease;
+        }
+        .notif-toggle:hover { background: #eef0f4; transform: scale(1.05); }
+        .notif-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: var(--red); color: white;
+            font-size: 11px; font-weight: 700;
+            min-width: 20px; height: 20px; border-radius: 10px;
+            display: none; align-items: center; justify-content: center;
+            padding: 0 6px; border: 2px solid var(--white);
+            animation: pulseNotif 2s infinite;
+        }
+        .notif-badge.show { display: flex; }
+        @keyframes pulseNotif {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .notif-dropdown {
+            position: absolute; top: 55px; right: 0;
+            width: 360px; max-height: 450px;
+            background: var(--white); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            border: 1px solid #eef0f4; overflow: hidden;
+            display: none;
+            animation: slideDownNotif 0.3s ease;
+        }
+        .notif-dropdown.show { display: block; }
+        @keyframes slideDownNotif {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notif-header {
+            padding: 15px 18px; border-bottom: 1px solid #eef0f4;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8fafc;
+        }
+        .notif-header h4 { font-size: 14px; color: var(--primary-blue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .notif-header .notif-live {
+            font-size: 10px; background: #e6f8ec; color: var(--green);
+            padding: 3px 8px; border-radius: 10px; font-weight: 600;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .notif-header .notif-live i { font-size: 6px; animation: pulseLive 1.5s infinite; }
+        @keyframes pulseLive {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .notif-list {
+            max-height: 380px; overflow-y: auto;
+            padding: 8px;
+        }
+        .notif-item {
+            padding: 12px 14px; border-radius: 8px;
+            background: var(--white); margin-bottom: 6px;
+            border: 1px solid #eef0f4; transition: all 0.2s;
+            cursor: pointer;
+        }
+        .notif-item:hover { background: #f8fafc; border-color: var(--primary-blue); }
+        .notif-item .notif-title {
+            font-size: 13px; font-weight: 600; color: #222;
+            margin-bottom: 4px; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px;
+        }
+        .notif-item .notif-title span {
+            font-size: 10px; font-weight: 500; color: #94a3b8;
+            white-space: nowrap;
+        }
+        .notif-item .notif-desc {
+            font-size: 12px; color: #666; line-height: 1.4;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .notif-item .notif-meta {
+            font-size: 11px; color: #94a3b8;
+            margin-top: 5px; display: flex; align-items: center; gap: 6px;
+        }
+        .notif-item .notif-meta .badge-notif {
+            background: #fff3e0; color: var(--orange);
+            padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 600;
+        }
+        .notif-empty {
+            padding: 30px 20px; text-align: center; color: #888; font-size: 13px;
+        }
+        .notif-empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
+        .notif-footer {
+            padding: 12px 18px; border-top: 1px solid #eef0f4;
+            text-align: center; background: #f8fafc;
+        }
+        .notif-footer a {
+            color: var(--primary-blue); font-size: 13px; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .notif-footer a:hover { text-decoration: underline; }
+
+        /* Toast notif pojok kanan bawah saat ada permintaan baru */
+        .toast-notif {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--primary-blue); color: white;
+            padding: 15px 20px; border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(19,85,182,0.3);
+            display: none; z-index: 9999;
+            max-width: 320px;
+            animation: slideInRight 0.4s ease;
+        }
+        .toast-notif.show { display: block; }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-notif .toast-title {
+            font-size: 14px; font-weight: 600; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .toast-notif .toast-desc { font-size: 12px; opacity: 0.9; }
+
+        @media (max-width: 900px) {
+            .notif-dropdown { width: 90vw; right: -10px; }
+            .notif-wrapper { top: 10px; right: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NOTIFIKASI POJOK KANAN -->
+    <div class="notif-wrapper">
+        <div class="notif-toggle" onclick="toggleNotif()" title="Notifikasi Permintaan Laporan">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge" id="notifBadge">0</span>
+        </div>
+        <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header">
+                <h4><i class="fa-solid fa-bell"></i> Notifikasi</h4>
+                <span class="notif-live"><i class="fa-solid fa-circle"></i> Live</span>
+            </div>
+            <div class="notif-list" id="notifList">
+                <div class="notif-empty">
+                    <i class="fa-solid fa-inbox"></i>
+                    Belum ada permintaan baru
+                </div>
+            </div>
+            <div class="notif-footer">
+                <a href="permintaan-laporan.html">Lihat Semua Permintaan <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notif -->
+    <div class="toast-notif" id="toastNotif">
+        <div class="toast-title"><i class="fa-solid fa-bell"></i> Permintaan Baru!</div>
+        <div class="toast-desc" id="toastDesc">Ada permintaan laporan baru masuk</div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <i class="fa-solid fa-hospital-user"></i> Rekam Medis
+        </div>
+        <ul class="sidebar-menu">
+            <li onclick="window.location.href='dashboardekspedisi.html'"><i class="fa-solid fa-border-all"></i> Dashboard</li>
+            <li class="active"><i class="fa-solid fa-file-medical"></i> Ekspedisi Ranap</li>
+            <li onclick="window.location.href='ekspedisi-rajal.html'"><i class="fa-solid fa-stethoscope"></i> Ekspedisi Rajal</li>
+            <li onclick="window.location.href='retensi.html'"><i class="fa-solid fa-box-archive"></i> Arsip Pasien</li>
+            <li onclick="window.location.href='monitoring-dobel.html'"><i class="fa-solid fa-copy"></i> Monitoring Dobel RM</li>
+            
+            <!-- MENU LAPORAN DENGAN DROPDOWN HOVER -->
+            <div class="menu-wrapper" id="wrapperLaporan">
+                <div class="menu-title" id="menuLaporan" onclick="toggleSubmenu(event)">
+                    <i class="fa-solid fa-folder-open"></i> Laporan
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuLaporan">
+                    <li onclick="window.location.href='laporan-wajib.html'"><i class="fa-solid fa-clipboard-list"></i> Laporan Wajib</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1lYGg3077i7PTouMVn7Ks3nXyOFZPfh7C','_blank')"><i class="fa-solid fa-sign-in-alt"></i> Laporan Internal</li>
+                    <li onclick="window.open('dashboardekspedisi.html','_blank')"><i class="fa-solid fa-sign-out-alt"></i> Laporan Eksternal</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fa-solid fa-chart-column"></i> Statistik</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/19dS4uTYxv-ok3uz5am2kQBceAh5aCzbHnimlX2dqkRA','_blank')"><i class="fa-solid fa-file-invoice"></i> Rekapitulasi SEP</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/1JUCFc1wupNa3qsltPKn86TKUzO40si0N60qW0EP-ivg','_blank')"><i class="fa-solid fa-database"></i> Rawat Jalan</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-bed"></i> Sensus Rawat Inap</li>
+            
+            <!-- MENU INDIKATOR -->
+            <div class="menu-wrapper" id="wrapperIndikator">
+                <div class="menu-title" id="menuIndikator" onclick="toggleSubmenu(event)">
+                    <i class="fa-solid fa-chart-line"></i> Indikator
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuIndikator">
+                    <li onclick="window.location.href='imut.html'"><i class="fas fa-arrow-trend-up"></i> IMUT</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1TMZtQTKVhe2Nf3ASA7cQpR_S8nyybDZq','_blank')"><i class="fas fa-procedures"></i> Sensus Harian</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fas fa-chart-area"></i> KPI</li>
+                    <li onclick="window.location.href='indikator_bor.html'"><i class="fas fa-clipboard-check"></i> Indikator Internal</li>
+                    <li onclick="window.location.href='kunjungan_pasien.html'"><i class="fas fa-chart-area"></i> Kunjungan Pasien</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-calculator"></i> BOR, LOS, TOI, BTO</li>
+
+            <li onclick="window.location.href='permintaan-laporan.html'"><i class="fa-solid fa-envelope-open-text"></i> Permintaan Laporan</li>
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent">
+        
+        <!-- HEADER -->
+        <div class="top-header">
+            <button class="btn-toggle" onclick="toggleSidebar()" title="Tampilkan/Sembunyikan Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="header-title">
+                <h1>Ekspedisi Rawat Inap (Ranap)</h1>
+                <p>Formulir pengiriman, pengembalian, dan verifikasi kelengkapan berkas rekam medis rawat inap</p>
+            </div>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <div class="main-layout">
+            <!-- KOLOM KIRI: FORM -->
+            <div class="card">
+                <div class="card-title"><i class="fa-solid fa-file-medical"></i> Formulir Ekspedisi & Review</div>
+                
+                <form id="formEkspedisi" onsubmit="submitData(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="noRm">No. Rekam Medis <span style="color:red">*</span></label>
+                            <input type="text" id="noRm" name="noRm" placeholder="Contoh: RM-00123" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="namaPasien">Nama Pasien <span style="color:red">*</span></label>
+                            <input type="text" id="namaPasien" name="namaPasien" placeholder="Nama lengkap pasien" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ruangan">Ruangan <span style="color:red">*</span></label>
+                            <select id="ruangan" name="ruangan" required>
+                                <option value="">-- Pilih Ruangan --</option>
+                                <option value="Mawadah 3">Mawadah 3</option>
+                                <option value="Rahmah 3">Rahmah 3</option>
+                                <option value="Mawadah 4">Mawadah 4</option>
+                                <option value="Rahmah 4">Rahmah 4</option>
+                                <option value="IBS">IBS</option>
+                                <option value="VK">VK</option>
+                                <option value="ICU">ICU</option>
+                                <option value="HCU">HCU</option>
+                                <option value="Isolasi ICU">Isolasi ICU</option>
+                                <option value="Rahmah 2 Isolasi">Rahmah 2 Isolasi</option>
+                                <option value="Perinatologi">Perinatologi</option>
+                                <option value="PICU">PICU</option>
+                                <option value="NICU">NICU</option>
+                                <option value="Sakinah 3">Sakinah 3</option>
+                                <option value="INTERMEDIATE">INTERMEDIATE</option>
+                                <option value="SAKINAH 4">SAKINAH 4</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tanggalPulang">Tanggal Pasien Pulang <span style="color:red">*</span></label>
+                            <input type="date" id="tanggalPulang" name="tanggalPulang" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="penjamin">Penjamin <span style="color:red">*</span></label>
+                            <select id="penjamin" name="penjamin" required>
+                                <option value="">-- Pilih Penjamin --</option>
+                                <option value="BPJS-NON PBI">BPJS-NON PBI</option>
+                                <option value="BPJS-PBI">BPJS-PBI</option>
+                                <option value="BPJS KETENAGAKERJAAN">BPJS KETENAGAKERJAAN</option>
+                                <option value="JASA RAHARJA">JASA RAHARJA</option>
+                                <option value="BAYAR SENDIRI">BAYAR SENDIRI</option>
+                                <option value="ASURANSI">ASURANSI</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="dpjp">DPJP <span style="color:red">*</span></label>
+                            <select id="dpjp" name="dpjp" required>
+                                <option value="">-- Pilih Dokter (DPJP) --</option>
+                                <option value="dr. ADHYATMA, Sp.M">dr. ADHYATMA, Sp.M</option>
+                                <option value="dr. ADITYA RACHMAN, Sp.OG">dr. ADITYA RACHMAN, Sp.OG</option>
+                                <option value="dr. ARIS KURNIAWAN, SP.OT">dr. ARIS KURNIAWAN, SP.OT</option>
+                                <option value="dr. DIN ALFINA, M.Sc.,Sp.A">dr. DIN ALFINA, M.Sc.,Sp.A</option>
+                                <option value="dr. DWI BUDHI SUSANTO, Sp.OT">dr. DWI BUDHI SUSANTO, Sp.OT</option>
+                                <option value="dr. FITRIA PUSPITARINI, Sp.THT">dr. FITRIA PUSPITARINI, Sp.THT</option>
+                                <option value="dr. HERMANTO, Sp.N">dr. HERMANTO, Sp.N</option>
+                                <option value="dr. LEO WIJAYA TANGKILISAN, SP.B">dr. LEO WIJAYA TANGKILISAN, SP.B</option>
+                                <option value="dr. MUHAMMAD HIDAYAT, Sp.A">dr. MUHAMMAD HIDAYAT, Sp.A</option>
+                                <option value="dr. MUKHAMAD ARIF MUNANDAR, Sp.BA">dr. MUKHAMAD ARIF MUNANDAR, Sp.BA</option>
+                                <option value="dr. NANI WIDORINI, Sp.PD">dr. NANI WIDORINI, Sp.PD</option>
+                                <option value="dr. NINDRA OKTRAS VIANATA NURSETIYO, Sp.THT BKL">dr. NINDRA OKTRAS VIANATA NURSETIYO, Sp.THT BKL</option>
+                                <option value="dr. NIRWAN FATHUR RAHMAN, Sp,PD">dr. NIRWAN FATHUR RAHMAN, Sp,PD</option>
+                                <option value="dr. PURWA RIANA ISNAYA, Sp. KJ">dr. PURWA RIANA ISNAYA, Sp. KJ</option>
+                                <option value="dr. PURWA SANTOSA, Sp.OG">dr. PURWA SANTOSA, Sp.OG</option>
+                                <option value="dr. RACHMAD AJI SAKSANA, Sp.PD">dr. RACHMAD AJI SAKSANA, Sp.PD</option>
+                                <option value="dr. SATRYA YUDHA DWI PUTRANTO, Sp.JP">dr. SATRYA YUDHA DWI PUTRANTO, Sp.JP</option>
+                                <option value="dr. YANNY OCTAVIA SALLY RIDE, Sp.P">dr. YANNY OCTAVIA SALLY RIDE, Sp.P</option>
+                                <option value="dr. EGGY JITA PRADANA, Sp.B.,FICS.,AIFO-K.,C.MMED">dr. EGGY JITA PRADANA, Sp.B.,FICS.,AIFO-K.,C.MMED</option>
+                                <option value="dr. HENGKI S PERMANA PUTRA, Sp.PD">dr. HENGKI S PERMANA PUTRA, Sp.PD</option>
+                                <option value="dr. ROIS HASYIM, SP.AN-TI">dr. ROIS HASYIM, SP.AN-TI</option>
+                                <option value="dr. PRASETYO TRI KUNCORO, Sp.S">dr. PRASETYO TRI KUNCORO, Sp.S</option>
+                                <option value="dr. NADILA ANINDITA, M.Med.Sc., Sp.A">dr. NADILA ANINDITA, M.Med.Sc., Sp.A</option>
+                                <option value="dr. FERRY GUNAWAN, Sp.OG">dr. FERRY GUNAWAN, Sp.OG</option>
+                                <option value="dr. SANIA NADIANISA MARUTO, Sp.M">dr. SANIA NADIANISA MARUTO, Sp.M</option>
+                                <option value="dr. NOEGROHO HARBANI, M.Sc.,Sp.S">dr. NOEGROHO HARBANI, M.Sc.,Sp.S</option>
+                                <option value="dr. FAISHAL HANIF, Sp,N">dr. FAISHAL HANIF, Sp,N</option>
+                                <option value="dr. CORAEGA GENA ERNESTINE, M.Med.Sc.,Sp.A">dr. CORAEGA GENA ERNESTINE, M.Med.Sc.,Sp.A</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="petugasReview">Petugas Review <span style="color:red">*</span></label>
+                            <select id="petugasReview" name="petugasReview" required>
+                                <option value="">-- Pilih Petugas --</option>
+                                <option value="Yoga Dwi Aditya, A.Md.RMIK">Yoga Dwi Aditya, A.Md.RMIK</option>
+                                <option value="Fatimatuzzahroh, A.Md.Kes">Fatimatuzzahroh, A.Md.Kes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="statusBerkas">Status Berkas <span style="color:red">*</span></label>
+                            <select id="statusBerkas" name="statusBerkas" required>
+                                <option value="">-- Pilih Status --</option>
+                                <option value="PR RUANGAN">PR RUANGAN</option>
+                                <option value="PR POLI">PR POLI</option>
+                                <option value="PR IGD">PR IGD</option>
+                                <option value="PR IBS">PR IBS</option>
+                                <option value="LENGKAP">LENGKAP</option>
+                                <option value="TIDAK PERLU SETOR">TIDAK PERLU SETOR</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="keterangan">Keterangan Tambahan</label>
+                            <textarea id="keterangan" name="keterangan" rows="2" placeholder="Catatan bebas terkait berkas..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="review-section">
+                        <div class="card-title" style="border: none; padding: 0; margin-bottom: 15px; font-size: 14px;">
+                            <i class="fa-solid fa-clipboard-check"></i> Review Kelengkapan Berkas
+                        </div>
+                        <div class="review-grid">
+                            <div class="review-item">
+                                <div class="review-label">1. Penulisan Identitas</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="identitas" value="TL" required> TL</label>
+                                    <label><input type="radio" name="identitas" value="L"> L</label>
+                                </div>
+                            </div>
+                            <div class="review-item">
+                                <div class="review-label">2. Tanggal & Waktu Penulisan Catatan RM</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="tanggalWaktu" value="TL" required> TL</label>
+                                    <label><input type="radio" name="tanggalWaktu" value="L"> L</label>
+                                </div>
+                            </div>
+                            <div class="review-item">
+                                <div class="review-label">3. CPPT</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="cppt" value="TL" required> TL</label>
+                                    <label><input type="radio" name="cppt" value="L"> L</label>
+                                </div>
+                            </div>
+
+                            <div class="review-item">
+                                <div class="review-label">4. Informed Consent</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="informedConsent" value="TL" required> TL</label>
+                                    <label><input type="radio" name="informedConsent" value="L"> L</label>
+                                </div>
+                                <div class="keterangan-khusus">
+                                    <select name="ketInformedConsent">
+                                        <option value="">-- Keterangan IC --</option>
+                                        <option value="SUDAH UPLOAD">SUDAH UPLOAD</option>
+                                        <option value="BELUM UPLOAD">BELUM UPLOAD</option>
+                                        <option value="HASIL UPLOAD TIDAK JELAS">HASIL UPLOAD TIDAK JELAS</option>
+                                        <option value="TTD DOKTER/PPA KOSONG">TTD DOKTER/PPA KOSONG</option>
+                                        <option value="TTD PASIEN KOSONG">TTD PASIEN KOSONG</option>
+                                        <option value="TANDA CEKLIST KOSONG">TANDA CEKLIST KOSONG</option>
+                                        <option value="TIDAK ADA IC">TIDAK ADA IC</option>
+                                        <option value="HASIL UPLOAD ERROR">HASIL UPLOAD ERROR</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="review-item">
+                                <div class="review-label">5. EKG</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="ekg" value="TL" required> TL</label>
+                                    <label><input type="radio" name="ekg" value="L"> L</label>
+                                </div>
+                                <div class="keterangan-khusus">
+                                    <select name="ketEkg">
+                                        <option value="">-- Keterangan EKG --</option>
+                                        <option value="SUDAH UPLOAD">SUDAH UPLOAD</option>
+                                        <option value="BELUM UPLOAD">BELUM UPLOAD</option>
+                                        <option value="HASIL UPLOAD TIDAK JELAS">HASIL UPLOAD TIDAK JELAS</option>
+                                        <option value="BELUM ADA BACAAN">BELUM ADA BACAAN</option>
+                                        <option value="TIDAK ADA EKG">TIDAK ADA EKG</option>
+                                        <option value="HASIL UPLOAD ERROR">HASIL UPLOAD ERROR</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="review-item">
+                                <div class="review-label">6. Kronologi</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="kronologi" value="TL" required> TL</label>
+                                    <label><input type="radio" name="kronologi" value="L"> L</label>
+                                </div>
+                            </div>
+                            <div class="review-item">
+                                <div class="review-label">7. TIH OP</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="tihOp" value="TL" required> TL</label>
+                                    <label><input type="radio" name="tihOp" value="L"> L</label>
+                                </div>
+                            </div>
+                            <div class="review-item">
+                                <div class="review-label">8. APS</div>
+                                <div class="radio-group">
+                                    <label><input type="radio" name="aps" value="TL" required> TL</label>
+                                    <label><input type="radio" name="aps" value="L"> L</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="btnSubmit">
+                        <div class="spinner" id="spinner"></div>
+                        <i class="fa-solid fa-paper-plane" id="iconSubmit"></i> 
+                        <span id="textSubmit">Simpan Data Ekspedisi & Review</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- KOLOM KANAN: PANEL STATISTIK -->
+            <div class="card">
+                <div class="stat-panel-title"><i class="fa-solid fa-chart-pie"></i> Ringkasan Review (Bulan Ini)</div>
+                
+                <div class="stat-card blue" style="background: #f8fafc; border:1px solid #eee; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                    <div class="stat-header" style="font-size: 13px; color: #666; margin-bottom: 5px;">
+                        <i class="fa-solid fa-users text-blue"></i> Total Pasien Ekspedisi
+                    </div>
+                    <div class="stat-value" id="statTotalPasien" style="font-size: 24px; font-weight: 700; color: #222;">0</div>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="sum-item">
+                        <div class="sum-label">Informed Consent</div>
+                        <div class="sum-values">
+                            <span class="badge-mini bg-green-light">L: <span id="statIcL">0</span></span>
+                            <span class="badge-mini bg-red-light">TL: <span id="statIcTL">0</span></span>
+                        </div>
+                    </div>
+                    <div class="sum-item">
+                        <div class="sum-label">EKG</div>
+                        <div class="sum-values">
+                            <span class="badge-mini bg-green-light">L: <span id="statEkgL">0</span></span>
+                            <span class="badge-mini bg-red-light">TL: <span id="statEkgTL">0</span></span>
+                        </div>
+                    </div>
+                    <div class="sum-item">
+                        <div class="sum-label">Kronologi</div>
+                        <div class="sum-values">
+                            <span class="badge-mini bg-green-light">L: <span id="statKronologiL">0</span></span>
+                            <span class="badge-mini bg-red-light">TL: <span id="statKronologiTL">0</span></span>
+                        </div>
+                    </div>
+                    <div class="sum-item">
+                        <div class="sum-label">TIH OP</div>
+                        <div class="sum-values">
+                            <span class="badge-mini bg-green-light">L: <span id="statTihOpL">0</span></span>
+                            <span class="badge-mini bg-red-light">TL: <span id="statTihOpTL">0</span></span>
+                        </div>
+                    </div>
+                    <div class="sum-item">
+                        <div class="sum-label">APS</div>
+                        <div class="sum-values">
+                            <span class="badge-mini bg-green-light">L: <span id="statApsL">0</span></span>
+                            <span class="badge-mini bg-red-light">TL: <span id="statApsTL">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sum-item" style="background: #e6f0fa; border-color: #cce0ff; margin-bottom: 15px;">
+                    <div class="sum-label" style="color: var(--primary-blue);">Status Berkas</div>
+                    <div class="detail-list">
+                        <div class="detail-row"><span>LENGKAP</span> <span id="statBerkasLengkap">0</span></div>
+                        <div class="detail-row"><span>TIDAK PERLU SETOR</span> <span id="statBerkasTdkPerlu">0</span></div>
+                        <div class="detail-row"><span>PR RUANGAN</span> <span id="statBerkasPRRuang">0</span></div>
+                        <div class="detail-row"><span>PR POLI</span> <span id="statBerkasPRPoli">0</span></div>
+                        <div class="detail-row"><span>PR IGD</span> <span id="statBerkasPRIGD">0</span></div>
+                        <div class="detail-row"><span>PR IBS</span> <span id="statBerkasPRIBS">0</span></div>
+                    </div>
+                </div>
+
+                <div class="sum-item" style="background: #f8fafc; border-color: #cce0ff;">
+                    <div class="sum-label" style="color: var(--primary-blue); margin-bottom: 5px;">Rincian Keterangan IC</div>
+                    <div class="detail-list" id="listDetailIC"></div>
+                </div>
+
+                <div class="sum-item" style="background: #f8fafc; border-color: #cce0ff; margin-top: 10px;">
+                    <div class="sum-label" style="color: var(--primary-blue); margin-bottom: 5px;">Rincian Keterangan EKG</div>
+                    <div class="detail-list" id="listDetailEKG"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TABLE CARD -->
+        <div class="card">
+            <div class="table-header-actions">
+                <div class="card-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
+                    <i class="fa-solid fa-list"></i> Riwayat Ekspedisi & Review
+                </div>
+                
+                <div class="filter-group">
+                    <div class="filter-item">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <label>Tgl Pulang:</label>
+                        <input type="date" id="filterTanggal" onchange="applyFilter()">
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>Tampilkan:</label>
+                        <select id="limitData" onchange="applyFilter()">
+                            <option value="5">5 Data</option>
+                            <option value="10" selected>10 Data</option>
+                            <option value="50">50 Data</option>
+                            <option value="all">Semua Data</option>
+                        </select>
+                    </div>
+
+                    <button onclick="resetFilter()" style="background: #eef0f4; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: #555;">
+                        <i class="fa-solid fa-xmark"></i> Reset
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table id="tabelEkspedisi">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">No</th>
+                            <th rowspan="2">No. RM</th>
+                            <th rowspan="2">Nama Pasien</th>
+                            <th rowspan="2">Ruangan</th>
+                            <th rowspan="2">Penjamin</th>
+                            <th rowspan="2">DPJP</th>
+                            <th rowspan="2">Tgl Pulang</th>
+                            <th rowspan="2">Tgl Setor</th>
+                            <th rowspan="2">Petugas</th>
+                            <th rowspan="2">Status Berkas</th>
+                            <th colspan="8" style="background-color: #e6f0fa; color: var(--primary-blue);">Review Berkas</th>
+                            <th rowspan="2">Keterangan</th>
+                        </tr>
+                        <tr>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">Identitas</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">Tgl/Waktu</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">CPPT</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">IC</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">EKG</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">Kronologi</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">TIH OP</th>
+                            <th style="background-color: #e6f0fa; color: var(--primary-blue);">APS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyEkspedisi">
+                        <tr><td colspan="20" style="text-align: center; color: #888; padding: 20px;">Memuat data dari server...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="pagination-info" id="paginationInfo">Memuat data...</div>
+        </div>
+    </div>
+
+    <script>
+        // GANTI URL INI DENGAN URL WEB APP KAMU
+        const API_URL = "https://script.google.com/macros/s/AKfycbwvCbPZWtdEaOdOfs84d3LMJiC3kCGgmbH0Ld-SCQeni1Djv2zXUsoKvDlHdiHuFgVtlA/exec"; 
+        // URL GAS khusus Permintaan Laporan (samakan dengan yang di permintaan-laporan.html)
+        const API_URL_PERMINTAAN = "https://script.google.com/macros/s/AKfycbzcoI2x-rud6RlTLhphd0V9wt7MQjAz9ocibsCn59Q8-mp0bmiIllQRwouUlzW_c-x8/exec";
+        
+        let allDataEkspedisi = []; 
+        
+        let notifData = [];
+        let lastNotifIds = new Set();
+        let isFirstNotifLoad = true;
+        let notifPollTimer = null;
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tanggalPulang').value = today;
+            
+            loadData();
+            
+            // Mulai polling notifikasi
+            loadNotifikasi();
+            notifPollTimer = setInterval(loadNotifikasi, 10000);
+            
+            // Tutup notif dropdown kalau klik di luar
+            document.addEventListener('click', function(e) {
+                const wrapper = document.querySelector('.notif-wrapper');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    document.getElementById('notifDropdown').classList.remove('show');
+                }
+            });
+        });
+
+        // Fungsi Toggle Sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            sidebar.classList.toggle('hidden');
+            mainContent.classList.toggle('expanded');
+        }
+
+        // ========== SUBMENU ==========
+        function toggleSubmenu(event) {
+            if(event) event.stopPropagation(); 
+            const wrapper = event.target.closest('.menu-wrapper');
+            if (wrapper) wrapper.classList.toggle('open');
+        }
+
+        // ========== NOTIFIKASI ==========
+        function toggleNotif() {
+            document.getElementById('notifDropdown').classList.toggle('show');
+        }
+
+        async function loadNotifikasi() {
+            try {
+                const res = await fetch(`${API_URL_PERMINTAAN}?action=getPermintaan`);
+                const json = await res.json();
+                
+                if (json.success) {
+                    const data = json.data || [];
+                    const belumDiproses = data.filter(d => d.status === 'Belum Diproses');
+                    
+                    const currentIds = new Set(belumDiproses.map(d => d.id));
+                    if (!isFirstNotifLoad) {
+                        const newOnes = belumDiproses.filter(d => !lastNotifIds.has(d.id));
+                        if (newOnes.length > 0) {
+                            showToastNotif(newOnes.length);
+                        }
+                    }
+                    
+                    lastNotifIds = currentIds;
+                    isFirstNotifLoad = false;
+                    notifData = belumDiproses;
+                    renderNotifList();
+                }
+            } catch (err) {
+                console.error("Notif error:", err);
+            }
+        }
+
+        function renderNotifList() {
+            const list = document.getElementById('notifList');
+            const badge = document.getElementById('notifBadge');
+            
+            if (notifData.length > 0) {
+                badge.textContent = notifData.length;
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+            
+            if (notifData.length === 0) {
+                list.innerHTML = `
+                    <div class="notif-empty">
+                        <i class="fa-solid fa-inbox"></i>
+                        Belum ada permintaan baru
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = notifData.map(item => {
+                const tgl = formatDateTimeShort(item.tglPermintaan);
+                return `
+                    <div class="notif-item" onclick="window.location.href='permintaan-laporan.html'">
+                        <div class="notif-title">
+                            ${escapeHtml(item.nama || '-')}
+                            <span>${tgl}</span>
+                        </div>
+                        <div class="notif-desc">
+                            <strong>${escapeHtml(item.unit || '-')}</strong> — ${escapeHtml(item.dataDiminta || item.keperluan || '-')}
+                        </div>
+                        <div class="notif-meta">
+                            <span class="badge-notif">${escapeHtml(item.keperluan || '-')}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatDateTimeShort(dateVal) {
+            if (!dateVal || dateVal === '-') return '-';
+            try {
+                const date = new Date(dateVal);
+                if (isNaN(date.getTime())) return dateVal;
+                return date.toLocaleDateString('id-ID', { 
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false 
+                });
+            } catch { return dateVal; }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToastNotif(count) {
+            const toast = document.getElementById('toastNotif');
+            const desc = document.getElementById('toastDesc');
+            desc.textContent = `Ada ${count} permintaan laporan baru masuk`;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 5000);
+        }
+
+        // ========== EKSPEDISI RANAP LOGIC ==========
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.innerHTML = message;
+            alertBox.style.display = 'block';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 5000);
+        }
+
+        function loadData() {
+            const tbody = document.getElementById('tbodyEkspedisi');
+            tbody.innerHTML = '<tr><td colspan="20" style="text-align: center; color: #888; padding: 20px;">Memuat data dari server...</td></tr>';
+
+            fetch(`${API_URL}?action=getData`)
+                .then(response => response.json())
+                .then(data => {
+                    if(data && data.error) {
+                        showAlert("Error: " + data.error, "error");
+                        tbody.innerHTML = `<tr><td colspan="20" style="text-align: center; color: red; padding: 20px;">Gagal memuat data: ${data.error}</td></tr>`;
+                        return;
+                    }
+                    allDataEkspedisi = data || []; 
+                    hitungStatistikDariData(allDataEkspedisi);
+                    applyFilter(); 
+                })
+                .catch(error => {
+                    tbody.innerHTML = `<tr><td colspan="20" style="text-align: center; color: red; padding: 20px;">Gagal koneksi ke server: ${error.message}</td></tr>`;
+                });
+        }
+
+        function submitData(event) {
+            event.preventDefault(); 
+            const btn = document.getElementById('btnSubmit');
+            const spinner = document.getElementById('spinner');
+            const icon = document.getElementById('iconSubmit');
+            const text = document.getElementById('textSubmit');
+            
+            btn.disabled = true; spinner.style.display = 'block'; icon.style.display = 'none'; text.innerText = 'Menyimpan...';
+
+            const formData = {
+                noRm: document.getElementById('noRm').value,
+                namaPasien: document.getElementById('namaPasien').value,
+                ruangan: document.getElementById('ruangan').value,
+                tanggalPulang: document.getElementById('tanggalPulang').value,
+                penjamin: document.getElementById('penjamin').value,
+                dpjp: document.getElementById('dpjp').value,
+                petugasReview: document.getElementById('petugasReview').value,
+                statusBerkas: document.getElementById('statusBerkas').value,
+                keterangan: document.getElementById('keterangan').value,
+                revIdentitas: document.querySelector('input[name="identitas"]:checked').value,
+                revTanggalWaktu: document.querySelector('input[name="tanggalWaktu"]:checked').value,
+                revCppt: document.querySelector('input[name="cppt"]:checked').value,
+                revIc: document.querySelector('input[name="informedConsent"]:checked').value,
+                ketIc: document.querySelector('select[name="ketInformedConsent"]').value,
+                revEkg: document.querySelector('input[name="ekg"]:checked').value,
+                ketEkg: document.querySelector('select[name="ketEkg"]').value,
+                revKronologi: document.querySelector('input[name="kronologi"]:checked').value,
+                revTihOp: document.querySelector('input[name="tihOp"]:checked').value,
+                revAps: document.querySelector('input[name="aps"]:checked').value,
+                tanggalSetor: new Date().toISOString().split('T')[0] 
+            };
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action: "simpanData", formData: formData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                resetButton();
+                if(data.status === "success") {
+                    showAlert('<i class="fa-solid fa-check-circle"></i> ' + data.message, 'success');
+                    document.getElementById('formEkspedisi').reset();
+                    document.getElementById('tanggalPulang').value = new Date().toISOString().split('T')[0];
+                    loadData(); 
+                } else {
+                    showAlert('<i class="fa-solid fa-exclamation-circle"></i> ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                resetButton();
+                showAlert('<i class="fa-solid fa-exclamation-circle"></i> Error koneksi: ' + error.message, 'error');
+            });
+        }
+
+        function resetButton() {
+            document.getElementById('btnSubmit').disabled = false; 
+            document.getElementById('spinner').style.display = 'none'; 
+            document.getElementById('iconSubmit').style.display = 'block'; 
+            document.getElementById('textSubmit').innerText = 'Simpan Data Ekspedisi & Review';
+        }
+
+        function applyFilter() {
+            const filterDate = document.getElementById('filterTanggal').value;
+            const limit = document.getElementById('limitData').value;
+            
+            let filteredData = allDataEkspedisi;
+            if (filterDate) {
+                filteredData = filteredData.filter(item => item.tglPulang === filterDate);
+            }
+
+            let displayedData = filteredData;
+            if (limit !== 'all') {
+                displayedData = filteredData.slice(0, parseInt(limit));
+            }
+
+            renderTable(displayedData);
+
+            const infoText = document.getElementById('paginationInfo');
+            if (filteredData.length === 0) {
+                infoText.innerText = "Tidak ada data yang cocok dengan filter.";
+            } else {
+                infoText.innerText = `Menampilkan ${displayedData.length} dari total ${filteredData.length} data ditemukan.`;
+            }
+        }
+
+        function resetFilter() {
+            document.getElementById('filterTanggal').value = '';
+            document.getElementById('limitData').value = '10';
+            applyFilter();
+        }
+
+        function hitungStatistikDariData(data) {
+            let total = data.length;
+            let icL = 0, icTL = 0, ekgL = 0, ekgTL = 0;
+            let kronL = 0, kronTL = 0, tihL = 0, tihTL = 0, apsL = 0, apsTL = 0;
+            
+            let berkasLengkap = 0, berkasTdkPerlu = 0, berkasPRRuang = 0, berkasPRPoli = 0, berkasPRIGD = 0, berkasPRIBS = 0;
+
+            let ketICCount = {};
+            let ketEKGCount = {};
+
+            data.forEach(item => {
+                if(item.revIc === 'L') icL++; else if(item.revIc === 'TL') icTL++;
+                if(item.revEkg === 'L') ekgL++; else if(item.revEkg === 'TL') ekgTL++;
+                if(item.revKronologi === 'L') kronL++; else if(item.revKronologi === 'TL') kronTL++;
+                if(item.revTihOp === 'L') tihL++; else if(item.revTihOp === 'TL') tihTL++;
+                if(item.revAps === 'L') apsL++; else if(item.revAps === 'TL') apsTL++;
+
+                if(item.status === 'LENGKAP') berkasLengkap++;
+                else if(item.status === 'TIDAK PERLU SETOR') berkasTdkPerlu++;
+                else if(item.status === 'PR RUANGAN') berkasPRRuang++;
+                else if(item.status === 'PR POLI') berkasPRPoli++;
+                else if(item.status === 'PR IGD') berkasPRIGD++;
+                else if(item.status === 'PR IBS') berkasPRIBS++;
+
+                if (item.ketIc && item.ketIc !== '') {
+                    ketICCount[item.ketIc] = (ketICCount[item.ketIc] || 0) + 1;
+                }
+                if (item.ketEkg && item.ketEkg !== '') {
+                    ketEKGCount[item.ketEkg] = (ketEKGCount[item.ketEkg] || 0) + 1;
+                }
+            });
+
+            document.getElementById('statTotalPasien').innerText = total;
+            document.getElementById('statIcL').innerText = icL;
+            document.getElementById('statIcTL').innerText = icTL;
+            document.getElementById('statEkgL').innerText = ekgL;
+            document.getElementById('statEkgTL').innerText = ekgTL;
+            document.getElementById('statKronologiL').innerText = kronL;
+            document.getElementById('statKronologiTL').innerText = kronTL;
+            document.getElementById('statTihOpL').innerText = tihL;
+            document.getElementById('statTihOpTL').innerText = tihTL;
+            document.getElementById('statApsL').innerText = apsL;
+            document.getElementById('statApsTL').innerText = apsTL;
+            
+            document.getElementById('statBerkasLengkap').innerText = berkasLengkap;
+            document.getElementById('statBerkasTdkPerlu').innerText = berkasTdkPerlu;
+            document.getElementById('statBerkasPRRuang').innerText = berkasPRRuang;
+            document.getElementById('statBerkasPRPoli').innerText = berkasPRPoli;
+            document.getElementById('statBerkasPRIGD').innerText = berkasPRIGD;
+            document.getElementById('statBerkasPRIBS').innerText = berkasPRIBS;
+
+            const listIC = document.getElementById('listDetailIC');
+            listIC.innerHTML = '';
+            if (Object.keys(ketICCount).length === 0) {
+                listIC.innerHTML = '<div class="detail-row"><span>- Belum ada data -</span></div>';
+            } else {
+                for (const [key, value] of Object.entries(ketICCount)) {
+                    listIC.innerHTML += `<div class="detail-row"><span>${key}</span> <span>${value}</span></div>`;
+                }
+            }
+
+            const listEKG = document.getElementById('listDetailEKG');
+            listEKG.innerHTML = '';
+            if (Object.keys(ketEKGCount).length === 0) {
+                listEKG.innerHTML = '<div class="detail-row"><span>- Belum ada data -</span></div>';
+            } else {
+                for (const [key, value] of Object.entries(ketEKGCount)) {
+                    listEKG.innerHTML += `<div class="detail-row"><span>${key}</span> <span>${value}</span></div>`;
+                }
+            }
+        }
+
+        function formatReviewCell(status, keterangan) {
+            let html = status === 'L' ? '<span class="text-l">L</span>' : '<span class="text-tl">TL</span>';
+            if (keterangan && keterangan !== '-' && keterangan !== '') {
+                html += `<span class="ket-kecil">(${keterangan})</span>`;
+            }
+            return html;
+        }
+
+        function generateTableRow(item, index) {
+            let badgeClass = 'badge-lengkap';
+            if (item.status === 'Belum Lengkap') badgeClass = 'badge-belum';
+            else if (item.status.startsWith('PR')) badgeClass = 'badge-pr';
+
+            return `
+                <td>${index}</td>
+                <td><strong>${item.noRm}</strong></td>
+                <td class="text-left">${item.nama}</td>
+                <td class="text-left">${item.ruangan}</td>
+                <td>${item.penjamin}</td>
+                <td class="text-left">${item.dpjp}</td>
+                <td>${item.tglPulang}</td>
+                <td>${item.tglSetor}</td>
+                <td>${item.petugas}</td>
+                <td><span class="badge ${badgeClass}">${item.status}</span></td>
+                <td>${formatReviewCell(item.revId, '-')}</td>
+                <td>${formatReviewCell(item.revTgl, '-')}</td>
+                <td>${formatReviewCell(item.revCppt, '-')}</td>
+                <td>${formatReviewCell(item.revIc, item.ketIc)}</td>
+                <td>${formatReviewCell(item.revEkg, item.ketEkg)}</td>
+                <td>${formatReviewCell(item.revKronologi, '-')}</td>
+                <td>${formatReviewCell(item.revTihOp, '-')}</td>
+                <td>${formatReviewCell(item.revAps, '-')}</td>
+                <td class="text-left">${item.ket || '-'}</td>
+            `;
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tbodyEkspedisi');
+            tbody.innerHTML = ''; 
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="20" style="text-align: center; color: #888; padding: 20px;">Tidak ada data ekspedisi.</td></tr>';
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = generateTableRow(item, index + 1);
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>
