@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ekspedisi Rawat Jalan - Rekam Medis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #1355b6; --sidebar-blue: #1e51a8; --bg-light: #f4f7fb;
+            --text-main: #333333; --text-muted: #888888; --white: #ffffff; 
+            --border-color: #e0e0e0; --green: #28a745; --red: #dc3545; --orange: #fd7e14;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { display: flex; background-color: var(--bg-light); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: var(--sidebar-blue); color: var(--white);
+            display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto;
+            transition: all 0.3s ease; z-index: 100;
+        }
+        .sidebar.hidden { margin-left: -250px; }
+        .sidebar-logo { padding: 20px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-menu { list-style: none; padding: 20px 0; }
+        .sidebar-menu li { padding: 12px 20px; display: flex; align-items: center; gap: 15px; color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px; position: relative; }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background-color: rgba(255,255,255,0.1); color: var(--white); border-left: 4px solid var(--white); }
+
+        /* --- SIDEBAR DROPDOWN HOVER --- */
+        .menu-wrapper { list-style: none; position: relative; display: block; }
+        .menu-wrapper .menu-title {
+            padding: 12px 20px; display: flex; align-items: center; gap: 15px;
+            color: #c9d6ea; cursor: pointer; transition: 0.3s; font-size: 14px;
+            border-left: 4px solid transparent;
+        }
+        .menu-wrapper:hover .menu-title, 
+        .menu-wrapper.open .menu-title,
+        .menu-wrapper .menu-title.active-parent {
+            background-color: rgba(255,255,255,0.1); color: var(--white);
+            border-left: 4px solid var(--white);
+        }
+        .submenu-arrow { margin-left: auto; font-size: 11px; transition: transform 0.3s; }
+        .menu-wrapper:hover .submenu-arrow,
+        .menu-wrapper.open .submenu-arrow { transform: rotate(180deg); }
+
+        .sidebar-submenu {
+            list-style: none; max-height: 0; overflow: hidden;
+            transition: max-height 0.35s ease; background: rgba(0,0,0,0.15);
+            padding: 0; margin: 0;
+        }
+        .menu-wrapper:hover .sidebar-submenu,
+        .menu-wrapper.open .sidebar-submenu { max-height: 400px; }
+        .sidebar-submenu li { padding: 10px 20px 10px 50px; font-size: 13px; color: #b8c8e0; cursor: pointer; transition: 0.2s; }
+        .sidebar-submenu li:hover { background-color: rgba(255,255,255,0.08); color: var(--white); }
+        .sidebar-submenu li i { font-size: 12px; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: 250px; flex: 1; padding: 20px 30px;
+            display: flex; flex-direction: column; gap: 20px;
+            transition: all 0.3s ease; width: calc(100% - 250px);
+        }
+        .main-content.expanded { margin-left: 0; width: 100%; }
+
+        /* Header */
+        .top-header { display: flex; align-items: center; margin-bottom: 10px; gap: 15px; }
+        .btn-toggle {
+            background: var(--white); border: 1px solid var(--border-color);
+            width: 40px; height: 40px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            transition: 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .btn-toggle:hover { background: #eef0f4; }
+        .header-title h1 { font-size: 22px; color: #222; }
+        .header-title p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        /* Cards & Forms */
+        .card { background: var(--white); border-radius: 12px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #eef0f4; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eef0f4; color: var(--primary-blue); display: flex; align-items: center; gap: 10px; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 13px; font-weight: 500; color: #555; }
+        .form-group input, .form-group select { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; background-color: #fafbfc; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary-blue); background-color: var(--white); box-shadow: 0 0 0 3px rgba(19, 85, 182, 0.1); }
+        
+        .btn-submit { background: var(--primary-blue); color: var(--white); border: none; padding: 12px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 25px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: 0.3s; width: auto; }
+        .btn-submit:hover { background: #0e4394; }
+
+        /* Table Header Actions & Filter */
+        .table-header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 15px; }
+        
+        /* Desain Filter Periode Ramping */
+        .filter-wrapper { display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 8px 15px; border-radius: 8px; border: 1px solid #eef0f4; }
+        .filter-group { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .filter-group label { font-weight: 600; color: #444; margin: 0; }
+        .filter-group select, .filter-group input { padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; outline: none; }
+        
+        /* Filter Input Tambahan (Tanggal / Rentang) */
+        .filter-input-group { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .filter-input-group label { font-size: 12px; color: #666; margin: 0; }
+
+        /* Table Container (Bisa Digeser) */
+        .table-container { 
+            width: 100%; 
+            overflow-x: auto; 
+            overflow-y: hidden;
+            border: 1px solid #eef0f4; 
+            border-radius: 8px; 
+            padding-bottom: 5px; 
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; min-width: 100%; }
+        th { background-color: #f8fafc; color: #555; font-weight: 600; text-align: center; padding: 10px; border-bottom: 1px solid var(--border-color); border-right: 1px solid #eef0f4; }
+        td { padding: 8px 10px; border-bottom: 1px solid #eef0f4; border-right: 1px solid #eef0f4; color: #444; vertical-align: middle; text-align: center; }
+        td.text-left { text-align: left; }
+        tbody tr:hover { background-color: #fafbfc; }
+        
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; display: inline-block; }
+        .badge-green { background: #e6f8ec; color: var(--green); }
+        .badge-red { background: #fce8e8; color: var(--red); }
+        .badge-orange { background: #fff3e0; color: var(--orange); }
+
+        /* Dropdown Aksi */
+        .action-dropdown { position: relative; display: inline-block; }
+        .btn-action { background: #eef0f4; border: 1px solid #ccc; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; color: #333; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-action:hover { background: #e2e6ea; }
+        
+        .dropdown-content { 
+            display: none; 
+            position: absolute; 
+            left: 0; 
+            background-color: #fff; 
+            min-width: 170px; 
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.15); 
+            border-radius: 6px; 
+            border: 1px solid #eee; 
+            overflow: hidden; 
+            z-index: 9999; 
+        }
+        .dropdown-content.show { display: block; }
+        .dropdown-content.bottom { top: 100%; margin-top: 4px; }
+        .dropdown-content.top { bottom: 100%; margin-bottom: 4px; }
+        .dropdown-content a { color: #333; padding: 10px 15px; text-decoration: none; display: block; font-size: 12px; text-align: left; }
+        .dropdown-content a:hover { background-color: #f1f1f1; }
+
+        /* Modal (Popup) Styles */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); z-index: 2000;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: var(--white); border-radius: 10px; width: 100%; max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 16px; color: #333; margin: 0; }
+        .modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #888; }
+        .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+        .modal-footer { padding: 15px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; background: #f8fafc; }
+        
+        .btn-modal { padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; }
+        .btn-modal-primary { background: var(--primary-blue); color: white; }
+        .btn-modal-primary:hover { background: #0e4394; }
+        .btn-modal-secondary { background: #eef0f4; color: #333; border: 1px solid #ccc; }
+        .btn-modal-secondary:hover { background: #e2e6ea; }
+
+        /* Modal Form Style */
+        .modal-form-group { margin-bottom: 15px; }
+        .modal-form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #444; }
+        .modal-form-group input, .modal-form-group select, .modal-form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; outline: none;
+        }
+        .modal-form-group textarea { resize: vertical; min-height: 80px; }
+        
+        /* Modal Table Style (Riwayat) */
+        .modal-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .modal-table th, .modal-table td { padding: 8px; border: 1px solid #ddd; text-align: center; }
+        .modal-table th { background: #f8fafc; font-weight: 600; }
+
+        .alert { padding: 15px; border-radius: 8px; font-size: 14px; margin-bottom: 20px; display: none; }
+        .alert-success { background: #e6f8ec; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #fce8e8; color: #721c24; border: 1px solid #f5c6cb; }
+        .pagination-info { text-align: right; font-size: 12px; color: #666; margin-top: 15px; }
+
+        /* ========== NOTIFIKASI POJOK KANAN ========== */
+        .notif-wrapper {
+            position: fixed; top: 20px; right: 20px; z-index: 2000;
+        }
+        .notif-toggle {
+            background: var(--white); border: 1px solid var(--border-color);
+            width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--primary-blue); font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative;
+            transition: all 0.3s ease;
+        }
+        .notif-toggle:hover { background: #eef0f4; transform: scale(1.05); }
+        .notif-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: var(--red); color: white;
+            font-size: 11px; font-weight: 700;
+            min-width: 20px; height: 20px; border-radius: 10px;
+            display: none; align-items: center; justify-content: center;
+            padding: 0 6px; border: 2px solid var(--white);
+            animation: pulseNotif 2s infinite;
+        }
+        .notif-badge.show { display: flex; }
+        @keyframes pulseNotif {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .notif-dropdown {
+            position: absolute; top: 55px; right: 0;
+            width: 360px; max-height: 450px;
+            background: var(--white); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            border: 1px solid #eef0f4; overflow: hidden;
+            display: none;
+            animation: slideDownNotif 0.3s ease;
+        }
+        .notif-dropdown.show { display: block; }
+        @keyframes slideDownNotif {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notif-header {
+            padding: 15px 18px; border-bottom: 1px solid #eef0f4;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8fafc;
+        }
+        .notif-header h4 { font-size: 14px; color: var(--primary-blue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .notif-header .notif-live {
+            font-size: 10px; background: #e6f8ec; color: var(--green);
+            padding: 3px 8px; border-radius: 10px; font-weight: 600;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .notif-header .notif-live i { font-size: 6px; animation: pulseLive 1.5s infinite; }
+        @keyframes pulseLive {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .notif-list {
+            max-height: 380px; overflow-y: auto;
+            padding: 8px;
+        }
+        .notif-item {
+            padding: 12px 14px; border-radius: 8px;
+            background: var(--white); margin-bottom: 6px;
+            border: 1px solid #eef0f4; transition: all 0.2s;
+            cursor: pointer;
+        }
+        .notif-item:hover { background: #f8fafc; border-color: var(--primary-blue); }
+        .notif-item .notif-title {
+            font-size: 13px; font-weight: 600; color: #222;
+            margin-bottom: 4px; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px;
+        }
+        .notif-item .notif-title span {
+            font-size: 10px; font-weight: 500; color: #94a3b8;
+            white-space: nowrap;
+        }
+        .notif-item .notif-desc {
+            font-size: 12px; color: #666; line-height: 1.4;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .notif-item .notif-meta {
+            font-size: 11px; color: #94a3b8;
+            margin-top: 5px; display: flex; align-items: center; gap: 6px;
+        }
+        .notif-item .notif-meta .badge-notif {
+            background: #fff3e0; color: var(--orange);
+            padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 600;
+        }
+        .notif-empty {
+            padding: 30px 20px; text-align: center; color: #888; font-size: 13px;
+        }
+        .notif-empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
+        .notif-footer {
+            padding: 12px 18px; border-top: 1px solid #eef0f4;
+            text-align: center; background: #f8fafc;
+        }
+        .notif-footer a {
+            color: var(--primary-blue); font-size: 13px; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .notif-footer a:hover { text-decoration: underline; }
+
+        /* Toast notif pojok kanan bawah saat ada permintaan baru */
+        .toast-notif {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--primary-blue); color: white;
+            padding: 15px 20px; border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(19,85,182,0.3);
+            display: none; z-index: 9999;
+            max-width: 320px;
+            animation: slideInRight 0.4s ease;
+        }
+        .toast-notif.show { display: block; }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-notif .toast-title {
+            font-size: 14px; font-weight: 600; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .toast-notif .toast-desc { font-size: 12px; opacity: 0.9; }
+
+        @media (max-width: 900px) {
+            .notif-dropdown { width: 90vw; right: -10px; }
+            .notif-wrapper { top: 10px; right: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NOTIFIKASI POJOK KANAN -->
+    <div class="notif-wrapper">
+        <div class="notif-toggle" onclick="toggleNotif()" title="Notifikasi Permintaan Laporan">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge" id="notifBadge">0</span>
+        </div>
+        <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header">
+                <h4><i class="fa-solid fa-bell"></i> Notifikasi</h4>
+                <span class="notif-live"><i class="fa-solid fa-circle"></i> Live</span>
+            </div>
+            <div class="notif-list" id="notifList">
+                <div class="notif-empty">
+                    <i class="fa-solid fa-inbox"></i>
+                    Belum ada permintaan baru
+                </div>
+            </div>
+            <div class="notif-footer">
+                <a href="permintaan-laporan.html">Lihat Semua Permintaan <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notif -->
+    <div class="toast-notif" id="toastNotif">
+        <div class="toast-title"><i class="fa-solid fa-bell"></i> Permintaan Baru!</div>
+        <div class="toast-desc" id="toastDesc">Ada permintaan laporan baru masuk</div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><i class="fa-solid fa-hospital-user"></i> Rekam Medis</div>
+        <ul class="sidebar-menu">
+            <li onclick="window.location.href='dashboardekspedisi.html'"><i class="fa-solid fa-border-all"></i> Dashboard</li>
+            <li onclick="window.location.href='ekspedisi.html'"><i class="fa-solid fa-file-medical"></i> Ekspedisi Ranap</li>
+            <li class="active"><i class="fa-solid fa-stethoscope"></i> Ekspedisi Rajal</li>
+            <li onclick="window.location.href='retensi.html'"><i class="fa-solid fa-box-archive"></i> Arsip Pasien</li>
+            <li onclick="window.location.href='monitoring-dobel.html'"><i class="fa-solid fa-copy"></i> Monitoring Dobel RM</li>
+            
+            <!-- MENU LAPORAN DENGAN DROPDOWN HOVER -->
+            <div class="menu-wrapper" id="wrapperLaporan">
+                <div class="menu-title" id="menuLaporan" onclick="toggleSubmenu(event)">
+                    <i class="fa-solid fa-folder-open"></i> Laporan
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuLaporan">
+                    <li onclick="window.location.href='laporan-wajib.html'"><i class="fa-solid fa-clipboard-list"></i> Laporan Wajib</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1lYGg3077i7PTouMVn7Ks3nXyOFZPfh7C','_blank')"><i class="fa-solid fa-sign-in-alt"></i> Laporan Internal</li>
+                    <li onclick="window.open('dashboardekspedisi.html','_blank')"><i class="fa-solid fa-sign-out-alt"></i> Laporan Eksternal</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fa-solid fa-chart-column"></i> Statistik</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/19dS4uTYxv-ok3uz5am2kQBceAh5aCzbHnimlX2dqkRA','_blank')"><i class="fa-solid fa-file-invoice"></i> Rekapitulasi SEP</li>
+                    <li onclick="window.open('https://docs.google.com/spreadsheets/d/1JUCFc1wupNa3qsltPKn86TKUzO40si0N60qW0EP-ivg','_blank')"><i class="fa-solid fa-database"></i> Rawat Jalan</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-bed"></i> Sensus Rawat Inap</li>
+            
+            <!-- MENU INDIKATOR -->
+            <div class="menu-wrapper" id="wrapperIndikator">
+                <div class="menu-title" id="menuIndikator" onclick="toggleSubmenu(event)">
+                    <i class="fa-solid fa-chart-line"></i> Indikator
+                    <i class="fa-solid fa-chevron-down submenu-arrow"></i>
+                </div>
+                <ul class="sidebar-submenu" id="submenuIndikator">
+                    <li onclick="window.location.href='imut.html'"><i class="fas fa-arrow-trend-up"></i> IMUT</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1TMZtQTKVhe2Nf3ASA7cQpR_S8nyybDZq','_blank')"><i class="fas fa-procedures"></i> Sensus Harian</li>
+                    <li onclick="window.open('https://drive.google.com/drive/folders/1ETmdzkvzPZqiUSahkOmOqpEtemqkMtk1','_blank')"><i class="fas fa-chart-area"></i> KPI</li>
+                    <li onclick="window.location.href='indikator_bor.html'"><i class="fas fa-clipboard-check"></i> Indikator Internal</li>
+                    <li onclick="window.location.href='kunjungan_pasien.html'"><i class="fas fa-chart-area"></i> Kunjungan Pasien</li>
+                </ul>
+            </div>
+
+            <li><i class="fa-solid fa-calculator"></i> BOR, LOS, TOI, BTO</li>
+
+            <li onclick="window.location.href='permintaan-laporan.html'"><i class="fa-solid fa-envelope-open-text"></i> Permintaan Laporan</li>
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent">
+        
+        <div class="top-header">
+            <button class="btn-toggle" onclick="toggleSidebar()" title="Tampilkan/Sembunyikan Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="header-title">
+                <h1>Ekspedisi Rawat Jalan (Rajal)</h1>
+                <p>Pengiriman dan penerimaan berkas pasien rawat jalan</p>
+            </div>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <!-- FORM INPUT UTAMA -->
+        <div class="card">
+            <div class="card-title"><i class="fa-solid fa-file-medical"></i> Formulir Setor Berkas Rajal</div>
+            <form id="formRajal" onsubmit="submitData(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="noRm">No. Rekam Medis <span style="color:red">*</span></label>
+                        <input type="text" id="noRm" name="noRm" placeholder="Contoh: RM-00123" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="namaPasien">Nama Pasien <span style="color:red">*</span></label>
+                        <input type="text" id="namaPasien" name="namaPasien" placeholder="Nama lengkap pasien" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="ruangan">Ruangan / Poli <span style="color:red">*</span></label>
+                        <select id="ruangan" name="ruangan" required>
+                            <option value="">-- Pilih Ruangan --</option>
+                            <option value="IBS">IBS</option>
+                            <option value="POLI">POLI</option>
+                            <option value="VK">VK</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="statusBerkas">Status Berkas <span style="color:red">*</span></label>
+                        <select id="statusBerkas" name="statusBerkas" required>
+                            <option value="">-- Pilih Status --</option>
+                            <option value="Rawat Jalan">Rawat Jalan</option>
+                            <option value="Katarak">Katarak</option>
+                            <option value="Pterygium">Pterygium</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tanggalSelesai">Tanggal Selesai Dilayani <span style="color:red">*</span></label>
+                        <input type="date" id="tanggalSelesai" name="tanggalSelesai" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tanggalSetor">Tanggal Setor</label>
+                        <input type="date" id="tanggalSetor" name="tanggalSetor" readonly style="background-color: #eef0f4; cursor: not-allowed;">
+                    </div>
+                    <div class="form-group">
+                        <label for="petugasSetor">Petugas yang Menyetorkan <span style="color:red">*</span></label>
+                        <input type="text" id="petugasSetor" name="petugasSetor" placeholder="Ketik nama petugas..." required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-submit" id="btnSubmit">
+                    <i class="fa-solid fa-paper-plane"></i> Setor Berkas
+                </button>
+            </form>
+        </div>
+
+        <!-- TABEL RIWAYAT & AKSI -->
+        <div class="card">
+            <div class="table-header-actions">
+                <div class="card-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
+                    <i class="fa-solid fa-list"></i> Daftar Berkas Rawat Jalan
+                </div>
+                
+                <div class="filter-wrapper">
+                    <div class="filter-group">
+                        <label>Periode <span style="color:red">*</span></label>
+                        <select id="filterPeriode" onchange="toggleFilterInputs()">
+                            <option value="-- Pilih --">-- Pilih --</option>
+                            <option value="Bulan">Bulan</option>
+                            <option value="Tanggal">Tanggal</option>
+                            <option value="Rentang Tanggal">Rentang Tanggal</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-input-group" id="inputTanggalGroup" style="display: none;">
+                        <label>Tanggal:</label>
+                        <input type="date" id="filterTanggalSingle" onchange="applyFilter()">
+                    </div>
+
+                    <div class="filter-input-group" id="inputRentangGroup" style="display: none;">
+                        <label>Dari:</label>
+                        <input type="date" id="filterStartDate" onchange="applyFilter()" style="width: 120px;">
+                        <label>s/d:</label>
+                        <input type="date" id="filterEndDate" onchange="applyFilter()" style="width: 120px;">
+                    </div>
+                    
+                    <button onclick="resetFilter()" style="background: #eef0f4; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: #555;"><i class="fa-solid fa-xmark"></i> Reset</button>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Aksi</th>
+                            <th>No</th>
+                            <th>No. RM</th>
+                            <th>Nama Pasien</th>
+                            <th>Ruangan</th>
+                            <th>Status Berkas</th>
+                            <th>Tgl Selesai</th>
+                            <th>Tgl Setor</th>
+                            <th>Petugas Setor</th>
+                            <th>Tgl Kirim</th>
+                            <th>Ruangan Tujuan</th>
+                            <th>Petugas Pengirim</th>
+                            <th>Tgl Kembali</th>
+                            <th>Petugas Penerima</th>
+                            <th>Tgl Diterima</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRajal">
+                        <tr><td colspan="16" style="text-align: center; color: #888; padding: 20px;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-info" id="paginationInfo">Memuat data...</div>
+        </div>
+    </div>
+
+    <!-- MODAL: KIRIM BERKAS -->
+    <div class="modal-overlay" id="modalKirim">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Tujuan Kirim Berkas</h3>
+                <button class="modal-close" onclick="closeModal('modalKirim')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-group">
+                    <label>Ruangan Tujuan <span style="color:red">*</span></label>
+                    <select id="kirimRuanganTujuan">
+                        <option value="">-- Pilih Ruangan --</option>
+                        <option value="IBS">IBS</option>
+                        <option value="POLI">POLI</option>
+                        <option value="VK">VK</option>
+                    </select>
+                </div>
+                <div class="modal-form-group">
+                    <label>Keterangan</label>
+                    <textarea id="kirimKeterangan" placeholder="Tambahkan keterangan..."></textarea>
+                </div>
+                <div class="modal-form-group">
+                    <label>Status</label>
+                    <select id="kirimStatus">
+                        <option value="Belum Review">Belum Review</option>
+                        <option value="Sudah Review">Sudah Review</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-primary" onclick="prosesKirimBerkas()">Ya, Kirim</button>
+                <button class="btn-modal btn-modal-secondary" onclick="closeModal('modalKirim')">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI DITERIMA -->
+    <div class="modal-overlay" id="modalDiterima">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Konfirmasi Terima Berkas</h3>
+                <button class="modal-close" onclick="closeModal('modalDiterima')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-group">
+                    <label>Pilih Petugas Penerima <span style="color:red">*</span></label>
+                    <select id="diterimaPetugas">
+                        <option value="">-- Pilih Petugas --</option>
+                        <option value="Yoga Dwi Aditya, A.Md.RMIK">Yoga Dwi Aditya, A.Md.RMIK</option>
+                        <option value="Fatimatuzzahroh, A.Md.Kes">Fatimatuzzahroh, A.Md.Kes</option>
+                    </select>
+                </div>
+                <input type="hidden" id="diterimaNoRm">
+                <input type="hidden" id="diterimaTglSetor">
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-primary" onclick="prosesDiterima()">Ya, Terima</button>
+                <button class="btn-modal btn-modal-secondary" onclick="closeModal('modalDiterima')">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI BATAL DITERIMA -->
+    <div class="modal-overlay" id="modalBatalDiterima">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Batal Terima Berkas</h3>
+                <button class="modal-close" onclick="closeModal('modalBatalDiterima')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 30px 20px;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 50px; color: var(--orange); margin-bottom: 15px;"></i>
+                <p style="font-size: 15px; color: #333;">Apakah Anda yakin ingin <strong>membatalkan penerimaan</strong> berkas ini?</p>
+                <input type="hidden" id="batalNoRm">
+                <input type="hidden" id="batalTglSetor">
+            </div>
+            <div class="modal-footer" style="justify-content: center;">
+                <button class="btn-modal btn-modal-primary" onclick="prosesBatalDiterima()">Ya, Batal</button>
+                <button class="btn-modal btn-modal-secondary" onclick="closeModal('modalBatalDiterima')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RIWAYAT BERKAS -->
+    <div class="modal-overlay" id="modalRiwayat">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Riwayat RM</h3>
+                <button class="modal-close" onclick="closeModal('modalRiwayat')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-group" style="display: flex; gap: 10px; align-items: center;">
+                    <label style="width: 100px; margin: 0;">No RM</label>
+                    <input type="text" id="riwayatNoRm" readonly style="background: #f8fafc;">
+                </div>
+                <div class="modal-form-group" style="display: flex; gap: 10px; align-items: center;">
+                    <label style="width: 100px; margin: 0;">Nama Pasien</label>
+                    <input type="text" id="riwayatNama" readonly style="background: #f8fafc;">
+                </div>
+                
+                <div style="border: 1px solid #eef0f4; border-radius: 8px; overflow-x: auto; margin-top: 15px;">
+                    <table class="modal-table">
+                        <thead>
+                            <tr>
+                                <th>NO</th>
+                                <th>LOKASI PELAYANAN</th>
+                                <th>TGL KIRIM</th>
+                                <th>TGL KEMBALI</th>
+                                <th>KETERANGAN</th>
+                                <th>KEMBALI KE</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyRiwayat">
+                            <tr><td colspan="6" style="text-align: center; font-style: italic; color: #888; padding: 15px;">Tidak ada data!</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-secondary" onclick="closeModal('modalRiwayat')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+        <script>
+        // GANTI URL INI DENGAN URL WEB APP KAMU
+        const API_URL = "https://script.google.com/macros/s/AKfycbwvCbPZWtdEaOdOfs84d3LMJiC3kCGgmbH0Ld-SCQeni1Djv2zXUsoKvDlHdiHuFgVtlA/exec"; 
+        // URL GAS khusus Permintaan Laporan (samakan dengan yang di permintaan-laporan.html)
+        const API_URL_PERMINTAAN = "https://script.google.com/macros/s/AKfycbzcoI2x-rud6RlTLhphd0V9wt7MQjAz9ocibsCn59Q8-mp0bmiIllQRwouUlzW_c-x8/exec";
+        
+        let allDataRajal = []; 
+        let selectedNoRm = ""; 
+        let selectedTglSetor = "";
+        let selectedNama = "";
+        
+        let notifData = [];
+        let lastNotifIds = new Set();
+        let isFirstNotifLoad = true;
+        let notifPollTimer = null;
+
+        document.addEventListener("DOMContentLoaded", function() {
+            document.getElementById('tanggalSelesai').value = new Date().toISOString().split('T')[0];
+            document.getElementById('tanggalSetor').value = new Date().toISOString().split('T')[0];
+            
+            loadData();
+
+            window.onclick = function(event) {
+                if (!event.target.matches('.btn-action') && !event.target.matches('.fa-caret-down')) {
+                    var dropdowns = document.getElementsByClassName("dropdown-content");
+                    for (var i = 0; i < dropdowns.length; i++) {
+                        if (dropdowns[i].classList.contains('show')) {
+                            dropdowns[i].classList.remove('show');
+                        }
+                    }
+                }
+                // Tutup notif dropdown kalau klik di luar
+                const wrapper = document.querySelector('.notif-wrapper');
+                if (wrapper && !wrapper.contains(event.target)) {
+                    document.getElementById('notifDropdown').classList.remove('show');
+                }
+            }
+            
+            // Mulai polling notifikasi
+            loadNotifikasi();
+            notifPollTimer = setInterval(loadNotifikasi, 10000);
+        });
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('hidden');
+            document.getElementById('mainContent').classList.toggle('expanded');
+        }
+
+        // ========== SUBMENU ==========
+        function toggleSubmenu(event) {
+            if(event) event.stopPropagation(); 
+            const wrapper = event.target.closest('.menu-wrapper');
+            if (wrapper) wrapper.classList.toggle('open');
+        }
+
+        // ========== NOTIFIKASI ==========
+        function toggleNotif() {
+            document.getElementById('notifDropdown').classList.toggle('show');
+        }
+
+        async function loadNotifikasi() {
+            try {
+                const res = await fetch(`${API_URL_PERMINTAAN}?action=getPermintaan`);
+                const json = await res.json();
+                
+                if (json.success) {
+                    const data = json.data || [];
+                    const belumDiproses = data.filter(d => d.status === 'Belum Diproses');
+                    
+                    const currentIds = new Set(belumDiproses.map(d => d.id));
+                    if (!isFirstNotifLoad) {
+                        const newOnes = belumDiproses.filter(d => !lastNotifIds.has(d.id));
+                        if (newOnes.length > 0) {
+                            showToastNotif(newOnes.length);
+                        }
+                    }
+                    
+                    lastNotifIds = currentIds;
+                    isFirstNotifLoad = false;
+                    notifData = belumDiproses;
+                    renderNotifList();
+                }
+            } catch (err) {
+                console.error("Notif error:", err);
+            }
+        }
+
+        function renderNotifList() {
+            const list = document.getElementById('notifList');
+            const badge = document.getElementById('notifBadge');
+            
+            if (notifData.length > 0) {
+                badge.textContent = notifData.length;
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+            
+            if (notifData.length === 0) {
+                list.innerHTML = `
+                    <div class="notif-empty">
+                        <i class="fa-solid fa-inbox"></i>
+                        Belum ada permintaan baru
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = notifData.map(item => {
+                const tgl = formatDateTimeShort(item.tglPermintaan);
+                return `
+                    <div class="notif-item" onclick="window.location.href='permintaan-laporan.html'">
+                        <div class="notif-title">
+                            ${escapeHtml(item.nama || '-')}
+                            <span>${tgl}</span>
+                        </div>
+                        <div class="notif-desc">
+                            <strong>${escapeHtml(item.unit || '-')}</strong> — ${escapeHtml(item.dataDiminta || item.keperluan || '-')}
+                        </div>
+                        <div class="notif-meta">
+                            <span class="badge-notif">${escapeHtml(item.keperluan || '-')}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatDateTimeShort(dateVal) {
+            if (!dateVal || dateVal === '-') return '-';
+            try {
+                const date = new Date(dateVal);
+                if (isNaN(date.getTime())) return dateVal;
+                return date.toLocaleDateString('id-ID', { 
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false 
+                });
+            } catch { return dateVal; }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToastNotif(count) {
+            const toast = document.getElementById('toastNotif');
+            const desc = document.getElementById('toastDesc');
+            desc.textContent = `Ada ${count} permintaan laporan baru masuk`;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 5000);
+        }
+
+        // ========== RAJAL LOGIC ==========
+        function toggleFilterInputs() {
+            const periode = document.getElementById('filterPeriode').value;
+            const inputTanggalGroup = document.getElementById('inputTanggalGroup');
+            const inputRentangGroup = document.getElementById('inputRentangGroup');
+
+            inputTanggalGroup.style.display = 'none';
+            inputRentangGroup.style.display = 'none';
+
+            if (periode === 'Tanggal') {
+                inputTanggalGroup.style.display = 'flex';
+            } else if (periode === 'Rentang Tanggal') {
+                inputRentangGroup.style.display = 'flex';
+            }
+            
+            applyFilter();
+        }
+
+        function toggleDropdown(id, btnElement) {
+            var dropdown = document.getElementById(id);
+            var dropdowns = document.getElementsByClassName("dropdown-content");
+            
+            for (var i = 0; i < dropdowns.length; i++) {
+                if (dropdowns[i].id !== id) dropdowns[i].classList.remove('show');
+            }
+            
+            let isShowing = dropdown.classList.contains("show");
+            
+            if (!isShowing) {
+                let rect = btnElement.getBoundingClientRect();
+                let windowHeight = window.innerHeight;
+                
+                if ((windowHeight - rect.bottom) < 200) {
+                    dropdown.classList.remove("bottom"); dropdown.classList.add("top");
+                } else {
+                    dropdown.classList.remove("top"); dropdown.classList.add("bottom");
+                }
+                dropdown.classList.add("show");
+            } else { 
+                dropdown.classList.remove("show"); 
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.innerHTML = message;
+            alertBox.style.display = 'block';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 5000);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('show'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        function loadData() {
+            const tbody = document.getElementById('tbodyRajal');
+            tbody.innerHTML = '<tr><td colspan="16" style="text-align: center; color: #888; padding: 20px;">Memuat data dari server...</td></tr>';
+
+            fetch(`${API_URL}?action=getDataRajal`)
+                .then(response => response.json())
+                .then(data => {
+                    if(data && data.error) {
+                        showAlert("Error: " + data.error, "error");
+                        return;
+                    }
+                    allDataRajal = data || []; 
+                    applyFilter(); 
+                })
+                .catch(error => {
+                    tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; color: red; padding: 20px;">Gagal koneksi: ${error.message}</td></tr>`;
+                });
+        }
+
+        function submitData(event) {
+            event.preventDefault(); 
+            const btn = document.getElementById('btnSubmit');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+            const formData = {
+                noRm: document.getElementById('noRm').value,
+                namaPasien: document.getElementById('namaPasien').value,
+                ruangan: document.getElementById('ruangan').value,
+                statusBerkas: document.getElementById('statusBerkas').value,
+                tanggalSelesai: document.getElementById('tanggalSelesai').value,
+                tanggalSetor: document.getElementById('tanggalSetor').value,
+                petugasSetor: document.getElementById('petugasSetor').value
+            };
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action: "simpanDataRajal", formData: formData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                if(data.status === "success") {
+                    showAlert('<i class="fa-solid fa-check-circle"></i> ' + data.message, 'success');
+                    document.getElementById('formRajal').reset();
+                    document.getElementById('tanggalSelesai').value = new Date().toISOString().split('T')[0];
+                    document.getElementById('tanggalSetor').value = new Date().toISOString().split('T')[0];
+                    loadData();
+                } else {
+                    showAlert('<i class="fa-solid fa-exclamation-circle"></i> ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showAlert('Error koneksi: ' + error.message, 'error');
+            });
+        }
+
+        function applyFilter() {
+            const periode = document.getElementById('filterPeriode').value;
+            const filterSingle = document.getElementById('filterTanggalSingle').value;
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            
+            let filteredData = allDataRajal;
+
+            if (periode === 'Tanggal' && filterSingle) {
+                filteredData = filteredData.filter(item => item.tglSetor === filterSingle);
+            } else if (periode === 'Rentang Tanggal' && startDate && endDate) {
+                filteredData = filteredData.filter(item => item.tglSetor >= startDate && item.tglSetor <= endDate);
+            }
+
+            renderTable(filteredData);
+            document.getElementById('paginationInfo').innerText = `Menampilkan ${filteredData.length} dari total ${allDataRajal.length} data.`;
+        }
+
+        function resetFilter() {
+            document.getElementById('filterPeriode').value = '-- Pilih --';
+            document.getElementById('filterTanggalSingle').value = '';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            toggleFilterInputs();
+        }
+
+        function openKirimModal(noRm, tglSetor) {
+            selectedNoRm = noRm; selectedTglSetor = tglSetor;
+            openModal('modalKirim');
+        }
+
+        function prosesKirimBerkas() {
+            let ruangTujuan = document.getElementById('kirimRuanganTujuan').value;
+            if (!ruangTujuan) { alert("Pilih Ruangan Tujuan!"); return; }
+            
+            let payload = {
+                action: "kirimBerkasRajal",
+                formData: {
+                    noRm: selectedNoRm,
+                    tglSetorAwal: selectedTglSetor,
+                    ruangTujuan: ruangTujuan,
+                    petugasKirim: "Petugas RM"
+                }
+            };
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                closeModal('modalKirim');
+                if(data.status === "success") {
+                    showAlert('<i class="fa-solid fa-check-circle"></i> ' + data.message, 'success');
+                    loadData();
+                } else {
+                    showAlert('<i class="fa-solid fa-exclamation-circle"></i> ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                closeModal('modalKirim');
+                showAlert('Error koneksi: ' + error.message, 'error');
+            });
+        }
+
+        function openDiterimaModal(noRm, tglSetor) {
+            document.getElementById('diterimaNoRm').value = noRm;
+            document.getElementById('diterimaTglSetor').value = tglSetor;
+            document.getElementById('diterimaPetugas').value = "";
+            openModal('modalDiterima');
+        }
+
+        function prosesDiterima() {
+            let petugas = document.getElementById('diterimaPetugas').value;
+            if (!petugas) { alert("Pilih Petugas Penerima!"); return; }
+            
+            let noRm = document.getElementById('diterimaNoRm').value;
+            let tglSetor = document.getElementById('diterimaTglSetor').value;
+
+            let payload = {
+                action: "terimaBerkas",
+                noRm: noRm,
+                tanggalSetor: tglSetor,
+                petugas: petugas
+            };
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                closeModal('modalDiterima');
+                if(data.status === "success") {
+                    showAlert('<i class="fa-solid fa-check-circle"></i> ' + data.message, 'success');
+                    loadData();
+                } else {
+                    showAlert('<i class="fa-solid fa-exclamation-circle"></i> ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                closeModal('modalDiterima');
+                showAlert('Error koneksi: ' + error.message, 'error');
+            });
+        }
+
+        function openBatalDiterimaModal(noRm, tglSetor) {
+            document.getElementById('batalNoRm').value = noRm;
+            document.getElementById('batalTglSetor').value = tglSetor;
+            openModal('modalBatalDiterima');
+        }
+
+        function prosesBatalDiterima() {
+            let noRm = document.getElementById('batalNoRm').value;
+            let tglSetor = document.getElementById('batalTglSetor').value;
+
+            let payload = {
+                action: "batalTerimaBerkas",
+                noRm: noRm,
+                tanggalSetor: tglSetor
+            };
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                closeModal('modalBatalDiterima');
+                if(data.status === "success") {
+                    showAlert('<i class="fa-solid fa-check-circle"></i> ' + data.message, 'success');
+                    loadData();
+                } else {
+                    showAlert('<i class="fa-solid fa-exclamation-circle"></i> ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                closeModal('modalBatalDiterima');
+                showAlert('Error koneksi: ' + error.message, 'error');
+            });
+        }
+
+        function openRiwayatModal(noRm, nama) {
+            document.getElementById('riwayatNoRm').value = noRm;
+            document.getElementById('riwayatNama').value = nama;
+            document.getElementById('tbodyRiwayat').innerHTML = `
+                <tr><td>1</td><td>Rekam Medis</td><td>2024-11-20</td><td>2024-11-21</td><td>Sudah dikembalikan</td><td>Rekam Medis</td></tr>
+            `;
+            openModal('modalRiwayat');
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tbodyRajal');
+            tbody.innerHTML = ''; 
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="16" style="text-align: center; color: #888; padding: 20px;">Belum ada data.</td></tr>';
+                return;
+            }
+
+            data.forEach((item, index) => {
+                let isReviewed = item.statusTerima === 'DITERIMA';
+                let badgeClass = isReviewed ? 'badge-green' : 'badge-orange';
+                let statusText = isReviewed ? 'DITERIMA' : 'MENUNGGU';
+                
+                let dropId = `drop-${item.noRm}-${index}`;
+                
+                let actionHtml = `
+                    <div class="action-dropdown">
+                        <button class="btn-action" onclick="toggleDropdown('${dropId}', this)">Aksi <i class="fa-solid fa-caret-down"></i></button>
+                        <div class="dropdown-content" id="${dropId}">
+                            <a href="#" onclick="openKirimModal('${item.noRm}', '${item.tglSetor}')"><i class="fa-solid fa-paper-plane text-blue"></i> Kirim Berkas</a>
+                            <a href="#" onclick="openRiwayatModal('${item.noRm}', '${item.nama}')"><i class="fa-solid fa-clock-rotate-left text-orange"></i> Riwayat</a>
+                            ${isReviewed 
+                                ? `<a href="#" onclick="openBatalDiterimaModal('${item.noRm}', '${item.tglSetor}')"><i class="fa-solid fa-xmark text-red"></i> Batal Diterima</a>`
+                                : `<a href="#" onclick="openDiterimaModal('${item.noRm}', '${item.tglSetor}')"><i class="fa-solid fa-check text-green"></i> Diterima</a>`
+                            }
+                        </div>
+                    </div>
+                `;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${actionHtml}</td>
+                    <td>${index + 1}</td>
+                    <td><strong>${item.noRm}</strong></td>
+                    <td class="text-left">${item.nama}</td>
+                    <td class="text-left">${item.ruangan}</td>
+                    <td>${item.statusBerkas}</td>
+                    <td>${item.tglSelesai}</td>
+                    <td>${item.tglSetor}</td>
+                    <td class="text-left">${item.petugasSetor}</td>
+                    <td>${item.tglKirim}</td>
+                    <td>${item.ruangTujuan}</td>
+                    <td>${item.petugasKirim}</td>
+                    <td>${item.tglKembali}</td>
+                    <td class="text-left">${item.petugasPenerima}</td>
+                    <td>${item.tglDiterima}</td>
+                    <td><span class="badge ${badgeClass}">${statusText}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>
