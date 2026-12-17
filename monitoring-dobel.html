@@ -111,6 +111,7 @@
 
         .btn-submit { background: var(--primary-blue); color: var(--white); border: none; padding: 12px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: 0.3s; width: auto; }
         .btn-submit:hover { background: #0e4394; }
+        .btn-submit:disabled { background: #a0bce6; cursor: not-allowed; }
 
         /* Table Styles */
         .table-responsive { overflow-x: auto; border: 1px solid #eef0f4; border-radius: 8px; }
@@ -457,7 +458,9 @@
     <script>
         // ==================== KONFIGURASI ====================
         const API_URL_PERMINTAAN = "https://script.google.com/macros/s/AKfycbzcoI2x-rud6RlTLhphd0V9wt7MQjAz9ocibsCn59Q8-mp0bmiIllQRwouUlzW_c-x8/exec";
-
+        // URL GAS Monitoring Dobel No RM
+        const API_URL_DOBEL = "https://script.google.com/macros/s/AKfycbyydBGGY1bbuE3SJ2JxJilvbPINFET8zFfWcyEZJiu_VtDuNL9cJnNiFLLCrrQs-qs6Bw/exec";
+        
         // ==================== SIDEBAR ====================
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
@@ -614,13 +617,101 @@
             row.remove();
         }
 
-        function submitData(event) {
+        // ==================== SUBMIT DATA ====================
+        async function submitData(event) {
             event.preventDefault();
-            // Placeholder: nanti sambung ke backend GAS
-            alert("Data siap dikirim ke backend (Simulasi)");
+            
+            const btn = document.getElementById('btnSubmit');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            
+            // Kumpulkan daftar No RM ganda
+            const noRmInputs = document.querySelectorAll('input[name="noRm[]"]');
+            const namaInputs = document.querySelectorAll('input[name="nama[]"]');
+            const daftar = [];
+            
+            for (let i = 0; i < noRmInputs.length; i++) {
+                const noRm = noRmInputs[i].value.trim();
+                const nama = namaInputs[i].value.trim();
+                if (noRm && nama) {
+                    daftar.push({ noRm, nama });
+                }
+            }
+            
+            if (daftar.length < 2) {
+                showAlert('⚠️ Minimal 2 pasien dobel yang harus diisi!', 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+            
+            const tanggal = document.getElementById('tanggal').value;
+            const noRmDigunakan = document.getElementById('noRmDigunakan').value.trim();
+            const petugas = document.getElementById('petugas').value;
+            
+            if (!tanggal || !noRmDigunakan || !petugas) {
+                showAlert('⚠️ Lengkapi semua field bertanda *!', 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+            
+            const payload = {
+                tanggal: tanggal,
+                daftar: daftar,
+                noRmDigunakan: noRmDigunakan,
+                petugas: petugas
+            };
+            
+            try {
+                const res = await fetch(API_URL_DOBEL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: "saveDobel", record: payload })
+                });
+                const json = await res.json();
+                
+                if (json.success) {
+                    showAlert('✅ ' + (json.message || 'Data berhasil disimpan!'), 'success');
+                    resetForm();
+                    await loadRiwayat();
+                } else {
+                    showAlert('❌ ' + (json.error || 'Gagal menyimpan'), 'error');
+                }
+            } catch (err) {
+                showAlert('❌ Error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
         }
 
-        // ==================== LOAD RIWAYAT (dengan spinner) ====================
+        // ==================== RESET FORM ====================
+        function resetForm() {
+            document.getElementById('formDobel').reset();
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+            
+            // Reset dynamic container jadi 1 baris
+            const container = document.getElementById('dynamic-container');
+            container.innerHTML = `
+                <div class="dynamic-row-container form-row-input">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>No. Rekam Medis</label>
+                            <input type="text" name="noRm[]" placeholder="Ketik No RM..." required>
+                        </div>
+                        <div class="form-group">
+                            <label>Nama Pasien</label>
+                            <input type="text" name="nama[]" placeholder="Ketik Nama Pasien..." required>
+                        </div>
+                        <button type="button" class="btn-remove" onclick="removeRow(this)" style="visibility: hidden;"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== LOAD RIWAYAT ====================
         function showRiwayatLoading() {
             document.getElementById('tbodyDobel').innerHTML = `
                 <tr><td colspan="5">
@@ -632,26 +723,98 @@
             `;
         }
 
-        function loadRiwayat() {
+        async function loadRiwayat() {
             showRiwayatLoading();
             
-            // Simulasi data dummy biar spinner kelihatan
-            setTimeout(() => {
-                const tbody = document.getElementById('tbodyDobel');
-                tbody.innerHTML = `
-                    <tr>
-                        <td rowspan="2" style="vertical-align: middle; text-align: center;">13 November 2024</td>
-                        <td><div class="cell-group"><div class="cell-item">116759</div></div></td>
-                        <td><div class="cell-group"><div class="cell-item nama">DANI RAHMAT</div></div></td>
-                        <td rowspan="2" style="vertical-align: middle; text-align: center; font-weight: bold; color: var(--primary-blue); font-size: 16px;">116759</td>
-                        <td rowspan="2" style="vertical-align: middle; text-align: center;">YOGA</td>
-                    </tr>
-                    <tr>
-                        <td><div class="cell-group"><div class="cell-item">49949</div></div></td>
-                        <td><div class="cell-group"><div class="cell-item nama">DANI RAHMAT</div></div></td>
-                    </tr>
+            try {
+                const res = await fetch(`${API_URL_DOBEL}?action=getDataDobel`);
+                const json = await res.json();
+                
+                if (json.success) {
+                    renderRiwayat(json.data || []);
+                } else {
+                    document.getElementById('tbodyDobel').innerHTML = `
+                        <tr><td colspan="5" style="text-align: center; color: var(--red); padding: 20px;">
+                            Gagal memuat: ${json.error || 'Unknown error'}
+                        </td></tr>
+                    `;
+                }
+            } catch (err) {
+                console.error("Error load riwayat:", err);
+                document.getElementById('tbodyDobel').innerHTML = `
+                    <tr><td colspan="5" style="text-align: center; color: var(--red); padding: 20px;">
+                        Gagal koneksi: ${err.message}
+                    </td></tr>
                 `;
-            }, 1000);
+            }
+        }
+
+        // ==================== RENDER RIWAYAT ====================
+        function renderRiwayat(data) {
+            const tbody = document.getElementById('tbodyDobel');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="5" style="text-align: center; color: #888; padding: 30px;">
+                        Belum ada data dobel No. RM
+                    </td></tr>
+                `;
+                return;
+            }
+            
+            let html = '';
+            data.forEach(item => {
+                const daftar = item.daftar || [];
+                const rowspan = daftar.length || 1;
+                
+                // Parse tanggal ke format Indonesia
+                const tanggalFormatted = formatDateIndo(item.tanggal);
+                
+                if (daftar.length === 0) {
+                    html += `
+                        <tr>
+                            <td style="text-align: center;">${tanggalFormatted}</td>
+                            <td colspan="2" style="text-align: center; color: #888;">-</td>
+                            <td style="text-align: center; font-weight: bold; color: var(--primary-blue); font-size: 16px;">${item.noRmDigunakan || '-'}</td>
+                            <td style="text-align: center;">${item.petugas || '-'}</td>
+                        </tr>
+                    `;
+                } else {
+                    daftar.forEach((d, index) => {
+                        if (index === 0) {
+                            html += `
+                                <tr>
+                                    <td rowspan="${rowspan}" style="vertical-align: middle; text-align: center;">${tanggalFormatted}</td>
+                                    <td><div class="cell-group"><div class="cell-item">${escapeHtml(d.noRm || '')}</div></div></td>
+                                    <td><div class="cell-group"><div class="cell-item nama">${escapeHtml(d.nama || '')}</div></div></td>
+                                    <td rowspan="${rowspan}" style="vertical-align: middle; text-align: center; font-weight: bold; color: var(--primary-blue); font-size: 16px;">${item.noRmDigunakan || '-'}</td>
+                                    <td rowspan="${rowspan}" style="vertical-align: middle; text-align: center;">${escapeHtml(item.petugas || '-')}</td>
+                                </tr>
+                            `;
+                        } else {
+                            html += `
+                                <tr>
+                                    <td><div class="cell-group"><div class="cell-item">${escapeHtml(d.noRm || '')}</div></div></td>
+                                    <td><div class="cell-group"><div class="cell-item nama">${escapeHtml(d.nama || '')}</div></div></td>
+                                </tr>
+                            `;
+                        }
+                    });
+                }
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function formatDateIndo(dateStr) {
+            if (!dateStr || dateStr === '-') return '-';
+            try {
+                const date = new Date(dateStr);
+                if (isNaN(date.getTime())) return dateStr;
+                return date.toLocaleDateString('id-ID', { 
+                    year: 'numeric', month: 'long', day: 'numeric' 
+                });
+            } catch { return dateStr; }
         }
 
         // ==================== START ====================
@@ -670,7 +833,7 @@
                 }
             });
             
-            // Load riwayat (dengan spinner di dalam tabel)
+            // Load riwayat dari GAS
             loadRiwayat();
         });
     </script>
